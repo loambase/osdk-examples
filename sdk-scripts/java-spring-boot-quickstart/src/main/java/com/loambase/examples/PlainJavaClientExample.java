@@ -1,7 +1,11 @@
 package com.loambase.examples;
 
+import com.loambase.examples.EquipmentService.AssetStatusAgg;
+import com.loambase.examples.generated.OntologyClient;
+import com.loambase.examples.generated.actions.TckEquipmentDispatchMaintenanceInput;
+import com.loambase.examples.generated.enums.TckEquipmentStatus;
+import com.loambase.examples.generated.models.TckEquipment;
 import com.loambase.osdk.runtime.LoambaseClient;
-import com.loambase.osdk.runtime.action.ActionRequest;
 import com.loambase.osdk.runtime.action.ActionResult;
 import com.loambase.osdk.runtime.error.LoambaseException;
 import com.loambase.osdk.runtime.metric.MetricResult;
@@ -9,12 +13,13 @@ import com.loambase.osdk.runtime.query.AggregateSpec;
 import com.loambase.osdk.runtime.query.FilterExpr;
 import com.loambase.osdk.runtime.query.PageResult;
 import com.loambase.osdk.runtime.query.SortSpec;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Pure JDK 8 compatible example demonstrating {@link LoambaseClient} without Spring Boot.
+ * Standalone non-Spring Java example built on CLI-generated {@link OntologyClient}.
  */
 public final class PlainJavaClientExample {
 
@@ -26,60 +31,65 @@ public final class PlainJavaClientExample {
             String memberToken,
             String workspaceId,
             String tenantId) {
-        LoambaseClient adminClient = LoambaseClient.builder()
+        OntologyClient adminOntology = new OntologyClient(LoambaseClient.builder()
                 .baseUrl(baseUrl)
                 .token(adminToken)
                 .workspaceId(workspaceId)
                 .tenantId(tenantId)
-                .build();
+                .build());
 
-        PageResult<Map<String, Object>> page = adminClient.rawObjectSet("tck_equipment")
+        PageResult<TckEquipment> page = adminOntology.tckEquipment().query()
                 .where(FilterExpr.and(
-                        FilterExpr.eq("status", "RUNNING"),
-                        FilterExpr.gte("oee_pct", 80)))
-                .orderBy(SortSpec.desc("oee_pct"))
+                        FilterExpr.eq(TckEquipment.FIELD_STATUS, TckEquipmentStatus.RUNNING.getKey()),
+                        FilterExpr.gte(TckEquipment.FIELD_OEE_PCT, 80)))
+                .orderBy(SortSpec.desc(TckEquipment.FIELD_OEE_PCT))
                 .limit(10)
                 .fetchPage();
 
-        PageResult<Map<String, Object>> agg = adminClient.rawObjectSet("tck_equipment")
+        PageResult<AssetStatusAgg> agg = adminOntology.tckEquipment().query()
                 .aggregate(
-                        Collections.singletonList(AggregateSpec.sum("unit_cost_cny", "total_asset_value")),
-                        Collections.singletonList("status"));
+                        Collections.singletonList(AggregateSpec.sum(TckEquipment.FIELD_UNIT_COST_CNY, "total_asset_value")),
+                        Collections.singletonList(TckEquipment.FIELD_STATUS),
+                        AssetStatusAgg.class);
 
-        MetricResult metric = adminClient.metrics()
-                .evaluateDerived("tck_equipment", "avg_oee_pct", null, null);
+        MetricResult metric = adminOntology.tckEquipment().evaluateAvgOeePct();
 
-        ActionRequest req = ActionRequest.builder()
-                .primaryKeyValue("EQ-002")
-                .param("priority", "HIGH")
-                .param("reason", "Pure JDK 8 client preventive check")
-                .idempotencyKey("plain-jdk8-001")
-                .build();
-        ActionResult staged = adminClient.actions().stage("tck_equipment", "dispatch_maintenance", req);
-        ActionResult committed = adminClient.actions().commit(staged.getRunId());
+        TckEquipmentDispatchMaintenanceInput stageInput = new TckEquipmentDispatchMaintenanceInput(
+                "HIGH", "Plain Java client preventive check", new BigDecimal("5000.00"));
+        ActionResult staged = adminOntology.tckEquipment()
+                .stageDispatchMaintenance("EQ-002", stageInput, "plain-java-001");
+        ActionResult committed = adminOntology.actions().commit(staged.getRunId());
 
-        LoambaseClient memberClient = LoambaseClient.builder()
+        // #region java-security-cls
+        OntologyClient memberOntology = new OntologyClient(LoambaseClient.builder()
                 .baseUrl(baseUrl)
                 .token(memberToken)
                 .workspaceId(workspaceId)
                 .tenantId(tenantId)
-                .build();
-        PageResult<Map<String, Object>> maskedPage = memberClient.rawObjectSet("tck_equipment")
+                .build());
+        PageResult<TckEquipment> maskedPage = memberOntology.tckEquipment().query()
                 .limit(5)
                 .fetchPage();
-        Object rawPhone = maskedPage.getRecords().isEmpty()
-                ? null
-                : maskedPage.getRecords().get(0).get("owner_phone");
-        String safePhone = PageResult.formatMaskedValue(
-                rawPhone, "owner_phone", maskedPage.getMaskedProperties());
+        TckEquipment maskedEq = maskedPage.getRecords().isEmpty() ? null : maskedPage.getRecords().get(0);
+        String safePhone = maskedPage.formatField(
+                maskedEq == null ? null : maskedEq.ownerPhone(), TckEquipment.FIELD_OWNER_PHONE);
+        String safeEmail = maskedPage.formatField(
+                maskedEq == null ? null : maskedEq.ownerEmail(), TckEquipment.FIELD_OWNER_EMAIL);
+        String safeIdCard = maskedPage.formatField(
+                maskedEq == null ? null : maskedEq.operatorIdCard(), TckEquipment.FIELD_OPERATOR_ID_CARD);
+        // #endregion java-security-cls
 
-        Map<String, Object> summary = new LinkedHashMap<String, Object>();
-        summary.put("queryTotal", Long.valueOf(page.getTotal()));
-        summary.put("aggregateGroups", Integer.valueOf(agg.getRecords().size()));
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("queryTotal", page.getTotal());
+        summary.put("aggregateGroups", agg.getRecords().size());
         summary.put("avgOeePct", metric.getDoubleValue());
         summary.put("committedStatus", committed.getStatus());
-        summary.put("ownerPhoneMasked", Boolean.valueOf(maskedPage.isMasked("owner_phone")));
+        summary.put("ownerPhoneMasked", maskedPage.isMasked(TckEquipment.FIELD_OWNER_PHONE));
+        summary.put("ownerEmailMasked", maskedPage.isMasked(TckEquipment.FIELD_OWNER_EMAIL));
+        summary.put("operatorIdCardMasked", maskedPage.isMasked(TckEquipment.FIELD_OPERATOR_ID_CARD));
         summary.put("safeOwnerPhone", safePhone);
+        summary.put("safeOwnerEmail", safeEmail);
+        summary.put("safeOperatorIdCard", safeIdCard);
         return summary;
     }
 

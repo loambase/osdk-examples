@@ -14,11 +14,11 @@ jobs:
         with:
           python-version: '3.12'
       - uses: astral-sh/setup-uv@v4
-      - name: Run Python hosted function tests
+      - name: Run Python hosted function & simulation operator tests
         run: |
-          cd functions/python-polars-anomaly
-          uv sync --extra dev
-          uv run pytest -v
+          for dir in functions/python-polars-anomaly functions/python-simulation-operator; do
+            (cd "${dir}" && uv sync --extra dev && uv run pytest -v)
+          done
       - name: Syntax-check Python Polars quickstart
         run: |
           cd sdk-scripts/python-polars-quickstart

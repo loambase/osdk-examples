@@ -7,6 +7,7 @@ import (
 	"time"
 
 	osdk "github.com/loambase/loambase-osdk-go"
+	ontology "github.com/loambase/osdk-examples/go-quickstart/generated/ontology"
 )
 
 func TestGoQuickstartAgainstServer(t *testing.T) {
@@ -18,7 +19,7 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	adminToken := envOrDefault("LOAMBASE_TOKEN", "tck-admin-token")
 	memberToken := envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token")
 	tenantBToken := envOrDefault("LOAMBASE_TENANT_B_TOKEN", "tenant-b-token")
-	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", "ws_tck_standard")
+	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
 	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -28,14 +29,17 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("runQuickstart failed: %v", err)
 	}
-	if report.MatchedTotal != 1 {
-		t.Fatalf("expected MatchedTotal=1, got %d", report.MatchedTotal)
+	if report.ValueTypeCount != 17 {
+		t.Fatalf("expected ValueTypeCount=17, got %d", report.ValueTypeCount)
 	}
-	if report.SampleEquipID != "EQ-001" {
-		t.Fatalf("expected SampleEquipID=EQ-001, got %q", report.SampleEquipID)
+	if report.MatchedTotal != 1 || report.ExtendedFilterCount != 1 {
+		t.Fatalf("expected MatchedTotal=1 and ExtendedFilterCount=1, got %+v", report)
 	}
-	if report.SampleDecimal != "1250000.75" {
-		t.Fatalf("expected SampleDecimal=1250000.75, got %q", report.SampleDecimal)
+	if report.SampleEquipID != "EQ-001" || report.SampleStatusLabel != "运行中" || report.InspectionPhotoCnt != 2 {
+		t.Fatalf("unexpected sample equipment assertions: %+v", report)
+	}
+	if report.SampleDecimal != "1250000.75" || report.SampleImportUsd != "173611.21" {
+		t.Fatalf("expected exact decimals, got %q %q", report.SampleDecimal, report.SampleImportUsd)
 	}
 	if report.AggregateGroups != 2 {
 		t.Fatalf("expected AggregateGroups=2, got %d", report.AggregateGroups)
@@ -43,15 +47,21 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	if math.Abs(report.AvgOeePct-74.85) > 0.01 {
 		t.Fatalf("expected AvgOeePct=74.85, got %v", report.AvgOeePct)
 	}
-	if report.ActionStatus != "SUCCESS" {
-		t.Fatalf("expected ActionStatus=SUCCESS, got %q", report.ActionStatus)
+	if !report.SpAuthOK || report.LinkedOrders < 1 || report.FirstWorkOrder != "WO-1001" || report.FirstWorkOrderSev != "高" || report.TimeSeriesPts != 3 || report.FunctionStatus != "SUCCEEDED" {
+		t.Fatalf("missing extended scenario assertions: %+v", report)
 	}
-	if report.OwnerPhoneMask != "MASK" || report.MaskedPhone == "" || report.MaskedPhone == "13800138001" {
-		t.Fatalf("unexpected CLS masking result: mask=%q safe=%q", report.OwnerPhoneMask, report.MaskedPhone)
+	if report.ActionStatus != "SUCCESS" || report.CommittedStatus != "COMMITTED" || report.RollbackStatus != "ROLLED_BACK" || !report.ConflictCaught {
+		t.Fatalf("unexpected 2PC/conflict result: %+v", report)
+	}
+	if report.OwnerPhoneMask != "MASK" || report.OwnerEmailMask != "MASK" || report.OperatorIDCardMask != "REDACT" {
+		t.Fatalf("expected 3 PII CLS masks, got phone=%q email=%q id=%q", report.OwnerPhoneMask, report.OwnerEmailMask, report.OperatorIDCardMask)
+	}
+	if report.MaskedPhone == "" || report.MaskedPhone == "13800138001" || report.MaskedEmail == "lead.a1@example.com" || report.MaskedIDCard == "420106199001011234" {
+		t.Fatalf("unexpected CLS masked values: %q %q %q", report.MaskedPhone, report.MaskedEmail, report.MaskedIDCard)
 	}
 
 	// Verify 403 cross-tenant error parsing
-	tenantBClient, err := osdk.NewClient(osdk.Config{
+	tenantBClient, err := ontology.NewOntologyClient(osdk.Config{
 		BaseURL:     baseURL,
 		Token:       tenantBToken,
 		WorkspaceID: workspaceID,
@@ -60,7 +70,7 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new tenant-b client: %v", err)
 	}
-	_, err = osdk.NewObjectSet[Equipment](tenantBClient, "tck_equipment").Limit(5).FetchPage(ctx)
+	_, err = tenantBClient.TckEquipment().Limit(5).FetchPage(ctx)
 	if !osdk.IsForbidden(err) {
 		t.Fatalf("expected 403 Forbidden for tenant-b token, got: %v", err)
 	}

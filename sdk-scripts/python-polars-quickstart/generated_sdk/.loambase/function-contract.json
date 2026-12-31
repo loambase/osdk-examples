@@ -1,0 +1,225 @@
+{
+  "schemaVersion": "1.0",
+  "workspaceId": "ws_tck_standard",
+  "objectTypes": [
+    {
+      "name": "tck_equipment",
+      "displayName": "产线设备台账",
+      "pythonClass": "TckEquipment",
+      "clientAttr": "tck_equipment",
+      "primaryKey": "equip_id",
+      "properties": [
+        {
+          "apiName": "equip_id",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "equip_name",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "status",
+          "dataType": "STRING",
+          "enumValues": [
+            "RUNNING",
+            "IDLE",
+            "FAULT"
+          ]
+        },
+        {
+          "apiName": "health_grade",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "notes_rich",
+          "dataType": "RICH_TEXT"
+        },
+        {
+          "apiName": "line_no",
+          "dataType": "INTEGER"
+        },
+        {
+          "apiName": "cycle_count",
+          "dataType": "LONG"
+        },
+        {
+          "apiName": "oee_pct",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "defect_rate_ppm",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "cycle_time_sec",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "spindle_length_mm",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "machine_mass_kg",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "install_lat",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "install_lon",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "spindle_torque_nm",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "unit_cost_cny",
+          "dataType": "DECIMAL"
+        },
+        {
+          "apiName": "import_price_usd",
+          "dataType": "DECIMAL"
+        },
+        {
+          "apiName": "is_critical",
+          "dataType": "BOOLEAN"
+        },
+        {
+          "apiName": "commissioned_date",
+          "dataType": "DATE"
+        },
+        {
+          "apiName": "last_heartbeat_at",
+          "dataType": "TIMESTAMP"
+        },
+        {
+          "apiName": "tags",
+          "dataType": "ARRAY"
+        },
+        {
+          "apiName": "spec_payload",
+          "dataType": "STRUCT"
+        },
+        {
+          "apiName": "location_point",
+          "dataType": "GEOPOINT"
+        },
+        {
+          "apiName": "safety_zone",
+          "dataType": "GEOSHAPE"
+        },
+        {
+          "apiName": "manual_doc",
+          "dataType": "MEDIA_REF"
+        },
+        {
+          "apiName": "inspection_photos",
+          "dataType": "MEDIA_LIST"
+        },
+        {
+          "apiName": "owner_phone",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "owner_email",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "operator_id_card",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "twin_portal_url",
+          "dataType": "STRING"
+        }
+      ],
+      "timeSeriesProperties": [
+        "spindle_temp_ts"
+      ],
+      "actions": [
+        {
+          "apiName": "dispatch_maintenance",
+          "displayName": "派发设备维保单"
+        },
+        {
+          "apiName": "batch_mark_status",
+          "displayName": "批量变更设备状态"
+        }
+      ]
+    },
+    {
+      "name": "tck_work_order",
+      "displayName": "维保工单",
+      "pythonClass": "TckWorkOrder",
+      "clientAttr": "tck_work_order",
+      "primaryKey": "wo_id",
+      "properties": [
+        {
+          "apiName": "wo_id",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "equip_id",
+          "dataType": "STRING"
+        },
+        {
+          "apiName": "severity",
+          "dataType": "STRING",
+          "enumValues": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "apiName": "estimated_cost",
+          "dataType": "DECIMAL"
+        },
+        {
+          "apiName": "planned_duration_min",
+          "dataType": "DOUBLE"
+        },
+        {
+          "apiName": "assignee_email",
+          "dataType": "STRING"
+        }
+      ],
+      "timeSeriesProperties": [],
+      "actions": []
+    }
+  ],
+  "functions": [
+    {
+      "apiName": "calc_equipment_risk_score",
+      "displayName": "计算设备综合风险分",
+      "scopeType": "GLOBAL",
+      "targetObjectName": null,
+      "runtimeLanguage": "python",
+      "kind": "GENERAL",
+      "inputModel": "CalcEquipmentRiskScoreInput",
+      "outputModel": "CalcEquipmentRiskScoreOutput"
+    },
+    {
+      "apiName": "simulate_line_rebalance",
+      "displayName": "产线产能均衡反事实仿真",
+      "scopeType": "GLOBAL",
+      "targetObjectName": null,
+      "runtimeLanguage": "python",
+      "kind": "SIMULATION_OPERATOR",
+      "inputModel": "SimulateLineRebalanceInput"
+    }
+  ],
+  "operators": [],
+  "primitives": [
+    "prim_subgroup_discovery",
+    "prim_golden_window",
+    "prim_waterfall_bridge",
+    "prim_cascade_bottleneck",
+    "prim_sequence_setup_cpsat",
+    "prim_gmm_tail_decompose",
+    "prim_workload_balance_cpsat"
+  ]
+}

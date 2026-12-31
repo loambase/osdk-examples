@@ -1,0 +1,309 @@
+{
+  "contractVersion": "2.2",
+  "generatedAt": "2026-12-31T12:56:15.572Z",
+  "workspaceId": "ws_tck_standard",
+  "allowedObjects": [
+    "tck_equipment",
+    "tck_work_order"
+  ],
+  "allowedMetrics": [
+    "tck_equipment.total_asset_value",
+    "tck_equipment.avg_oee_pct"
+  ],
+  "allowedActions": [
+    "tck_equipment.dispatch_maintenance",
+    "tck_equipment.batch_mark_status"
+  ],
+  "allowedDecisionModels": [
+    "equip_overheat_guard"
+  ],
+  "allowedFunctions": [
+    "calc_equipment_risk_score",
+    "simulate_line_rebalance"
+  ],
+  "allowedScenarios": [],
+  "timeSeriesProperties": {
+    "tck_equipment": [
+      "spindle_temp_ts"
+    ]
+  },
+  "objects": [
+    {
+      "name": "tck_equipment",
+      "displayName": "产线设备台账",
+      "primaryKey": "equip_id",
+      "properties": [
+        {
+          "apiName": "equip_id",
+          "displayName": "设备编码",
+          "dataType": "STRING",
+          "pii": false
+        },
+        {
+          "apiName": "equip_name",
+          "displayName": "设备名称",
+          "dataType": "STRING",
+          "pii": false
+        },
+        {
+          "apiName": "status",
+          "displayName": "运行状态",
+          "dataType": "STRING",
+          "pii": false,
+          "enumValues": [
+            "RUNNING",
+            "IDLE",
+            "FAULT"
+          ]
+        },
+        {
+          "apiName": "health_grade",
+          "displayName": "健康等级（派生只读）",
+          "dataType": "STRING",
+          "pii": false
+        },
+        {
+          "apiName": "notes_rich",
+          "displayName": "维护说明",
+          "dataType": "RICH_TEXT",
+          "pii": false
+        },
+        {
+          "apiName": "line_no",
+          "displayName": "产线编号",
+          "dataType": "INTEGER",
+          "pii": false
+        },
+        {
+          "apiName": "cycle_count",
+          "displayName": "累计周期数",
+          "dataType": "LONG",
+          "pii": false
+        },
+        {
+          "apiName": "oee_pct",
+          "displayName": "综合效率",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "defect_rate_ppm",
+          "displayName": "不良率 (PPM)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "cycle_time_sec",
+          "displayName": "单件节拍时长 (秒)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "spindle_length_mm",
+          "displayName": "主轴行程尺寸 (mm)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "machine_mass_kg",
+          "displayName": "整机重量 (kg)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "install_lat",
+          "displayName": "安装纬度 (WGS84)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "install_lon",
+          "displayName": "安装经度 (WGS84)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "spindle_torque_nm",
+          "displayName": "主轴额定扭矩 (N·m)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "unit_cost_cny",
+          "displayName": "单台资产价值 (CNY)",
+          "dataType": "DECIMAL",
+          "pii": false
+        },
+        {
+          "apiName": "import_price_usd",
+          "displayName": "进口报关单价 (USD)",
+          "dataType": "DECIMAL",
+          "pii": false
+        },
+        {
+          "apiName": "is_critical",
+          "displayName": "是否瓶颈设备",
+          "dataType": "BOOLEAN",
+          "pii": false
+        },
+        {
+          "apiName": "commissioned_date",
+          "displayName": "投产日期",
+          "dataType": "DATE",
+          "pii": false
+        },
+        {
+          "apiName": "last_heartbeat_at",
+          "displayName": "最近心跳时间",
+          "dataType": "TIMESTAMP",
+          "pii": false
+        },
+        {
+          "apiName": "tags",
+          "displayName": "标签列表",
+          "dataType": "ARRAY",
+          "pii": false
+        },
+        {
+          "apiName": "spec_payload",
+          "displayName": "扩展规格",
+          "dataType": "STRUCT",
+          "pii": false
+        },
+        {
+          "apiName": "location_point",
+          "displayName": "车间坐标",
+          "dataType": "GEOPOINT",
+          "pii": false
+        },
+        {
+          "apiName": "safety_zone",
+          "displayName": "安全围栏",
+          "dataType": "GEOSHAPE",
+          "pii": false
+        },
+        {
+          "apiName": "manual_doc",
+          "displayName": "操作手册",
+          "dataType": "MEDIA_REF",
+          "pii": false
+        },
+        {
+          "apiName": "inspection_photos",
+          "displayName": "巡检照片集",
+          "dataType": "MEDIA_LIST",
+          "pii": false
+        },
+        {
+          "apiName": "spindle_temp_ts",
+          "displayName": "主轴温度曲线",
+          "dataType": "TIME_SERIES",
+          "pii": false
+        },
+        {
+          "apiName": "owner_phone",
+          "displayName": "负责人电话",
+          "dataType": "STRING",
+          "pii": true
+        },
+        {
+          "apiName": "owner_email",
+          "displayName": "负责人邮箱",
+          "dataType": "STRING",
+          "pii": true
+        },
+        {
+          "apiName": "operator_id_card",
+          "displayName": "操作员身份证号",
+          "dataType": "STRING",
+          "pii": true
+        },
+        {
+          "apiName": "twin_portal_url",
+          "displayName": "数字孪生看板链接",
+          "dataType": "STRING",
+          "pii": false
+        }
+      ],
+      "timeSeriesProperties": [
+        "spindle_temp_ts"
+      ],
+      "metrics": [
+        {
+          "apiName": "total_asset_value",
+          "displayName": "资产总价值",
+          "metricType": "BASE"
+        },
+        {
+          "apiName": "avg_oee_pct",
+          "displayName": "平均 OEE",
+          "metricType": "DERIVED"
+        }
+      ],
+      "actions": [
+        {
+          "apiName": "dispatch_maintenance",
+          "displayName": "派发设备维保单",
+          "bindingType": "SINGLE_INSTANCE"
+        },
+        {
+          "apiName": "batch_mark_status",
+          "displayName": "批量变更设备状态",
+          "bindingType": "MULTI_INSTANCE"
+        }
+      ]
+    },
+    {
+      "name": "tck_work_order",
+      "displayName": "维保工单",
+      "primaryKey": "wo_id",
+      "properties": [
+        {
+          "apiName": "wo_id",
+          "displayName": "工单号",
+          "dataType": "STRING",
+          "pii": false
+        },
+        {
+          "apiName": "equip_id",
+          "displayName": "设备编码",
+          "dataType": "STRING",
+          "pii": false
+        },
+        {
+          "apiName": "severity",
+          "displayName": "严重等级",
+          "dataType": "STRING",
+          "pii": false,
+          "enumValues": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        {
+          "apiName": "estimated_cost",
+          "displayName": "预估费用 (CNY)",
+          "dataType": "DECIMAL",
+          "pii": false
+        },
+        {
+          "apiName": "planned_duration_min",
+          "displayName": "计划维保时长 (分钟)",
+          "dataType": "DOUBLE",
+          "pii": false
+        },
+        {
+          "apiName": "assignee_email",
+          "displayName": "工程师邮箱",
+          "dataType": "STRING",
+          "pii": true
+        }
+      ],
+      "timeSeriesProperties": [],
+      "metrics": [],
+      "actions": []
+    }
+  ]
+}

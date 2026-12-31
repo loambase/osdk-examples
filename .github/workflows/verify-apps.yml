@@ -16,13 +16,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Typecheck & build all apps
+      - name: Typecheck & build all JS/TS apps
         run: |
           for dir in apps/*; do
+            if [ ! -f "${dir}/package.json" ]; then continue; fi
             echo "=== Checking ${dir} ==="
             (cd "${dir}" && pnpm install && pnpm typecheck && pnpm build)
           done
-      - name: Typecheck TS quickstart & run TS function tests
+      - name: Typecheck TS quickstarts & run TS function tests
         run: |
           (cd sdk-scripts/ts-node-quickstart && pnpm install && pnpm typecheck)
+          (cd sdk-scripts/ts-node-enterprise-workflow && pnpm install && pnpm typecheck)
           (cd functions/ts-risk-scoring && node --test)

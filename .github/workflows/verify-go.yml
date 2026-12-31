@@ -13,8 +13,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
-      - name: Vet & test Go quickstart
-        working-directory: sdk-scripts/go-quickstart
+      - name: Vet & test all Go examples
         run: |
-          go vet ./...
-          go test -v ./...
+          for dir in sdk-scripts/go-quickstart sdk-scripts/go-webhook-worker; do
+            echo "=== Checking ${dir} ==="
+            (cd "${dir}" && go vet ./... && go test -v ./...)
+          done

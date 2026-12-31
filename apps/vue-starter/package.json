@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Vue 3 + Vite + TypeScript starter using @loambase/osdk-vue",
+  "description": "Vue 3 + Vite + TypeScript starter using @loambase/osdk-vue and CLI-generated Bridge types",
   "scripts": {
     "dev": "vite",
     "dev:demo": "npx --yes @loambase/osdk-cli app dev --demo coldchain --upstream http://127.0.0.1:5173",

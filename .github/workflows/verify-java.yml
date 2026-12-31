@@ -15,6 +15,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
-      - name: Compile Java quickstart & tests
-        working-directory: sdk-scripts/java-spring-boot-quickstart
-        run: mvn -B test-compile
+      - name: Compile Java Spring Boot 3 & Spring Boot 2 (JDK 8) quickstarts
+        run: |
+          (cd sdk-scripts/java-spring-boot-quickstart && mvn -B test-compile)
+          (cd sdk-scripts/java-spring-boot2-quickstart && mvn -B test-compile)

@@ -31,7 +31,7 @@ jobs:
             const path = require("node:path");
             const v = process.env.NEW_VERSION;
             if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v)) throw new Error("Invalid version: " + v);
-            for (const dir of [...fs.readdirSync("apps").map(d => path.join("apps", d)), "sdk-scripts/ts-node-quickstart"]) {
+            for (const dir of [...fs.readdirSync("apps").map(d => path.join("apps", d)), "sdk-scripts/ts-node-quickstart", "sdk-scripts/ts-node-enterprise-workflow"]) {
               const p = path.join(dir, "package.json");
               if (!fs.existsSync(p)) continue;
               const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
@@ -42,17 +42,17 @@ jobs:
               }
               fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
             }
-            for (const p of ["sdk-scripts/python-polars-quickstart/pyproject.toml", "functions/python-polars-anomaly/pyproject.toml"]) {
+            for (const p of ["sdk-scripts/python-polars-quickstart/pyproject.toml", "functions/python-polars-anomaly/pyproject.toml", "functions/python-simulation-operator/pyproject.toml"]) {
               if (!fs.existsSync(p)) continue;
               const raw = fs.readFileSync(p, "utf8");
               fs.writeFileSync(p, raw.replace(/loambase-osdk\[polars\]>=[^"]+/g, "loambase-osdk[polars]>=" + v));
             }
-            const pom = "sdk-scripts/java-spring-boot-quickstart/pom.xml";
-            if (fs.existsSync(pom)) {
+            for (const pom of ["sdk-scripts/java-spring-boot-quickstart/pom.xml", "sdk-scripts/java-spring-boot2-quickstart/pom.xml"]) {
+              if (!fs.existsSync(pom)) continue;
               fs.writeFileSync(pom, fs.readFileSync(pom, "utf8").replace(/(<loambase\.osdk\.version>)[^<]+(<\/loambase\.osdk\.version>)/, "$1" + v + "$2"));
             }
-            const goMod = "sdk-scripts/go-quickstart/go.mod";
-            if (fs.existsSync(goMod)) {
+            for (const goMod of ["sdk-scripts/go-quickstart/go.mod", "sdk-scripts/go-webhook-worker/go.mod"]) {
+              if (!fs.existsSync(goMod)) continue;
               fs.writeFileSync(goMod, fs.readFileSync(goMod, "utf8").replace(/github\.com\/loambase\/loambase-osdk-go v\S+/, "github.com/loambase/loambase-osdk-go v" + v));
             }
           '

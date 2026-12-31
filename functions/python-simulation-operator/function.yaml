@@ -1,0 +1,19 @@
+apiName: simulate_line_rebalance
+displayName: Production Line Rebalance Simulation Operator (Python)
+description: Compares baseline vs balanced vs aggressive capacity schedules and emits staged actions via BusinessDiffBuilder
+scopeType: GLOBAL
+runtimeLanguage: python
+handlerName: handler:handler
+kind: SIMULATION_OPERATOR
+domain: manufacturing
+inputSchemaJson:
+  type: object
+  properties:
+    targetOeePct:
+      type: number
+      default: 85.0
+    maxOvertimeHours:
+      type: number
+      default: 4.0
+outputSchemaJson:
+  type: object

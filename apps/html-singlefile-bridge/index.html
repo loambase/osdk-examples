@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loambase Zero-Build Single-File HTML Bridge App</title>
+    <!-- Automatically injected by Loambase Custom App Sandbox & osdk app dev -->
+    <script src="/__loambase/bridge.js"></script>
+    <style>
+      :root { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111827; background: #f8fafc; }
+      body { margin: 0; padding: 24px; }
+      .wrap { max-width: 960px; margin: 0 auto; }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-top: 16px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f1f5f9; }
+      .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #dbeafe; color: #1d4ed8; }
+      button { padding: 6px 12px; border-radius: 6px; border: 1px solid #2563eb; background: #2563eb; color: #fff; cursor: pointer; }
+      .muted { color: #64748b; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Loambase Zero-Build Single-File HTML App (<code>window.loambase</code>)</h1>
+      <p class="muted" id="mode-banner">Detecting runtime mode...</p>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong>Equipment Monitor (CLS-Safe)</strong>
+          <button id="refresh-btn" type="button">Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Equip ID</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>OEE</th>
+              <th>Owner Phone (CLS)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="action-banner" class="muted" style="margin-top:12px;"></p>
+    </div>
+
+    <script>
+      (function () {
+        const FALLBACK_ROWS = [
+          { equip_id: 'EQ-001', equip_name: '五轴龙门加工中心 A1', status: 'RUNNING', oee_pct: 88.5, owner_phone: '***' },
+          { equip_id: 'EQ-002', equip_name: '激光焊接工作站 B2', status: 'FAULT', oee_pct: 61.2, owner_phone: '***' }
+        ];
+
+        function formatMasked(row, field, maskedMap) {
+          const v = row[field];
+          if ((maskedMap && maskedMap[field]) || v === '***') return '•••';
+          if (v === null || v === undefined || v === '') return '—';
+          return String(v);
+        }
+
+        function hasBridge() {
+          return typeof window !== 'undefined' && window.loambase && typeof window.loambase.query === 'function';
+        }
+
+        async function loadData() {
+          const modeEl = document.getElementById('mode-banner');
+          const tbody = document.getElementById('rows');
+          let records = FALLBACK_ROWS;
+          let maskedProperties = { owner_phone: 'MASK' };
+
+          if (hasBridge()) {
+            const ctx = await window.loambase.getContext().catch(() => ({}));
+            modeEl.textContent = 'LIVE Hosted Bridge · workspace=' + (ctx.workspaceId || 'default');
+            const res = await window.loambase.query('tck_equipment', { page: 1, pageSize: 20 });
+            records = res.records || [];
+            maskedProperties = res.maskedProperties || {};
+          } else {
+            modeEl.textContent = 'LOCAL PREVIEW · window.loambase not detected (using offline fixture rows)';
+          }
+
+          tbody.innerHTML = '';
+          for (const row of records) {
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td><code>' + row.equip_id + '</code></td>' +
+              '<td>' + row.equip_name + '</td>' +
+              '<td><span class="pill">' + row.status + '</span></td>' +
+              '<td>' + formatMasked(row, 'oee_pct', maskedProperties) + '%</td>' +
+              '<td>' + formatMasked(row, 'owner_phone', maskedProperties) + '</td>' +
+              '<td><button type="button" data-id="' + row.equip_id + '">Dispatch</button></td>';
+            tr.querySelector('button').addEventListener('click', function () {
+              dispatchAction(row.equip_id);
+            });
+            tbody.appendChild(tr);
+          }
+        }
+
+        async function dispatchAction(equipId) {
+          const banner = document.getElementById('action-banner');
+          if (!hasBridge()) {
+            banner.textContent = 'Offline preview: would dispatch maintenance for ' + equipId;
+            return;
+          }
+          const res = await window.loambase.runAction('tck_equipment', 'dispatch_maintenance', {
+            primaryKeyValue: equipId,
+            idempotencyKey: 'singlefile-' + equipId + '-' + Date.now(),
+            input: { priority: 'HIGH', reason: 'Dispatched from single-file HTML app', budget_limit_cny: '5000.00' }
+          });
+          banner.textContent = 'Action result for ' + equipId + ': ' + (res && res.status ? res.status : 'OK');
+        }
+
+        document.getElementById('refresh-btn').addEventListener('click', loadData);
+        loadData();
+      })();
+    </script>
+  </body>
+</html>

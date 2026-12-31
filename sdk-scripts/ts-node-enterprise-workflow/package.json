@@ -1,0 +1,19 @@
+{
+  "name": "loambase-ts-node-enterprise-workflow",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Enterprise TypeScript OSDK showcase using real CLI-generated OntologySdk: Batch Query, Facets, CSV Export, Explain, Async Function Wait, Workflow, Reasoning, Media, Geo View & RBAC Permissions",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@loambase/osdk-runtime": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

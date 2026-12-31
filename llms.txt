@@ -1,0 +1,41 @@
+# Loambase Foundry OSDK Examples — Local AI Agent Index (llms.txt)
+
+> Standalone MIT example repository for Loambase Foundry OSDK v0.2.0.
+> Single-source-of-truth schema: schema/ontology-schema.json (documented in schema/README.md)
+> Local routing & anti-hallucination rules: AGENTS.md
+> Online AI indexes & OpenAPI:
+>   - Docs & Guides Index: https://loambase.com/llms-osdk.txt
+>   - API Symbol Index: https://loambase.com/llms-api.txt
+>   - Public OpenAPI Spec: https://loambase.com/openapi-osdk-public.json
+
+## Canonical Site Guides (ZH | EN)
+- Types, 27 Filter Operators & 17 ValueTypes: https://loambase.com/zh/docs/osdk/guides/types-and-valuetypes | https://loambase.com/en/docs/osdk/guides/types-and-valuetypes
+- Query, Aggregate, Traverse & Metrics: https://loambase.com/zh/docs/osdk/guides/query-and-traverse | https://loambase.com/en/docs/osdk/guides/query-and-traverse
+- Action 2PC & Workflow: https://loambase.com/zh/docs/osdk/guides/actions-and-workflow | https://loambase.com/en/docs/osdk/guides/actions-and-workflow
+- Time-Series, Geo & Media: https://loambase.com/zh/docs/osdk/guides/timeseries-geo-media | https://loambase.com/en/docs/osdk/guides/timeseries-geo-media
+- Hosted Functions, DMN, Simulation & Primitives: https://loambase.com/zh/docs/osdk/guides/functions-and-ai | https://loambase.com/en/docs/osdk/guides/functions-and-ai
+- Auth, RBAC/CLS Masking, Errors & Webhooks: https://loambase.com/zh/docs/osdk/guides/security-and-errors | https://loambase.com/en/docs/osdk/guides/security-and-errors
+- Examples Gallery & 24-Scenario Matrix: https://loambase.com/zh/docs/osdk/examples | https://loambase.com/zh/docs/osdk/scenarios-and-matrix
+- Language Guides & APIs: https://loambase.com/zh/docs/osdk/{typescript,python,java,go} | https://loambase.com/zh/docs/osdk/{typescript,python,java,go}/api
+- Javadoc & pkg.go.dev: https://javadoc.io/doc/com.loambase.osdk/loambase-osdk-runtime/latest | https://javadoc.io/doc/com.loambase.osdk/loambase-osdk-spring-boot-starter/latest | https://javadoc.io/doc/com.loambase.osdk/loambase-osdk-spring-boot2-starter/latest | https://pkg.go.dev/github.com/loambase/loambase-osdk-go
+
+## Schema Contract & Real CLI-Generated Core Examples
+- schema/ontology-schema.json + schema/README.md — 2 objects (tck_equipment, tck_work_order), 16 physical PropertyTypes (+ Enum & Derived), 15 System + 2 Custom ValueTypes, 27 filter operators, 1-line osdk generate commands
+- sdk-scripts/ts-node-quickstart/README.md — CLI-generated src/generated/ (target=http, AGENTS.md), 16 PropertyTypes, 17 ValueTypes, 27 filter ops, 2PC, DMN & CLS
+- sdk-scripts/ts-node-enterprise-workflow/README.md — CLI-generated src/generated/ (target=http) + RBAC, Batch, Facets, Export, Geo, Media, executeAndWait, Workflow, Causal
+- apps/react-starter/README.md — CLI-generated src/generated/ (target=bridge) + React 19 hooks + enum labels & VALUE_TYPE_META units
+- apps/vue-starter/README.md — CLI-generated src/generated/ (target=bridge) + 9 Vue 3 composables + enum labels & VALUE_TYPE_META units
+- sdk-scripts/python-polars-quickstart/README.md — CLI-generated generated_sdk/ (AGENTS_PYTHON.md), 16 PropertyTypes, 17 ValueTypes, FilterExpr (27 ops), Polars slices, Time-Series, Geo & Primitives
+- sdk-scripts/java-spring-boot-quickstart/README.md — CLI-generated JDK 17 records (com.loambase.examples.generated, AGENTS_JAVA.md), Spring Boot 3 & standalone client
+- sdk-scripts/java-spring-boot2-quickstart/README.md — CLI-generated JDK 8 POJOs (com.loambase.examples.boot2.generated, AGENTS_JAVA.md) + Boot 2.7 starter
+- sdk-scripts/go-quickstart/README.md — CLI-generated generated/ontology/ (AGENTS_GO.md), zero-dep Go 1.22+, 16 PropertyTypes, 17 ValueTypes, 27 filter ops & 2PC
+- sdk-scripts/go-webhook-worker/README.md — CLI-generated generated/ontology/ + OAuth2 Service Principal Automation Webhook worker
+
+## Additional Runnable Examples
+- apps/html-singlefile-bridge/README.md — Zero-build single-HTML window.loambase Bridge app
+- apps/react-{coldchain-geo,infra-econ,fin-contagion-galaxy,energy-microgrid,ec-profit-bleed}/README.md — 5 domain warrooms
+- functions/ts-risk-scoring/README.md — Zero-dep ESM Hosted Function + node:test
+- functions/python-polars-anomaly/README.md — Polars anomaly detector + BusinessDiffBuilder + pytest
+- functions/python-simulation-operator/README.md — 3-plan counterfactual SIMULATION_OPERATOR + pytest
+- notebooks/README.md — Interactive Jupyter notebook consuming generated_sdk
+- agent-integrations/mcp-configs/README.md — MCP configs for Cursor, Claude Code, WorkBuddy, Trae & Doubao

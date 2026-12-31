@@ -1,0 +1,214 @@
+package com.loambase.examples.boot2;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.loambase.examples.boot2.ErpOntologyBridgeService.AssetStatusAgg;
+import com.loambase.examples.boot2.generated.OntologyClient;
+import com.loambase.examples.boot2.generated.enums.TckEquipmentStatus;
+import com.loambase.examples.boot2.generated.enums.TckWorkOrderSeverity;
+import com.loambase.examples.boot2.generated.functions.CalcEquipmentRiskScoreOutput;
+import com.loambase.examples.boot2.generated.models.TckEquipment;
+import com.loambase.examples.boot2.generated.models.TckWorkOrder;
+import com.loambase.examples.boot2.generated.valuetypes.ValueTypes;
+import com.loambase.osdk.runtime.LoambaseClient;
+import com.loambase.osdk.runtime.action.ActionRequest;
+import com.loambase.osdk.runtime.action.ActionResult;
+import com.loambase.osdk.runtime.auth.ServicePrincipalTokenProvider;
+import com.loambase.osdk.runtime.error.LoambaseException;
+import com.loambase.osdk.runtime.metric.MetricResult;
+import com.loambase.osdk.runtime.query.PageResult;
+import com.loambase.osdk.runtime.timeseries.TimeSeriesResult;
+import com.loambase.osdk.runtime.types.ValueTypeMeta;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class Boot2QuickstartIntegrationTest {
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    static final class DispatchResult {
+        @JsonProperty("dispatched")
+        private Boolean dispatched;
+        @JsonProperty("workOrderId")
+        private String workOrderId;
+
+        Boolean getDispatched() { return dispatched; }
+        void setDispatched(Boolean dispatched) { this.dispatched = dispatched; }
+        String getWorkOrderId() { return workOrderId; }
+        void setWorkOrderId(String workOrderId) { this.workOrderId = workOrderId; }
+    }
+
+    @Autowired
+    private LoambaseClient client;
+
+    @Autowired
+    private ErpOntologyBridgeService bridgeService;
+
+    @Value("${loambase.osdk.base-url}")
+    private String baseUrl;
+
+    @Value("${loambase.osdk.workspace-id}")
+    private String workspaceId;
+
+    @Value("${loambase.osdk.tenant-id}")
+    private String tenantId;
+
+    @Test
+    void runsAllTypedEnterpriseScenariosOnSpringBoot2AndJdk8Bytecode() {
+        assertThat(client).isNotNull();
+
+        // 0. Verify all 17 generated ValueTypes (15 system + 2 custom)
+        assertThat(ValueTypes.ALL).hasSize(17);
+        ValueTypeMeta torqueMeta = ValueTypes.ALL.get(ValueTypes.MFG_TORQUE_NM);
+        assertThat(torqueMeta).isNotNull();
+        assertThat(torqueMeta.getUnit()).isEqualTo("N·m");
+        assertThat(torqueMeta.getDimension()).isEqualTo("TORQUE");
+        assertThat(torqueMeta.getPolarity()).isEqualTo("TARGET_BAND");
+        assertThat(ValueTypes.ALL.get(ValueTypes.MFG_WORK_ORDER_SEVERITY).getPolarity()).isEqualTo("LOWER_IS_BETTER");
+        assertThat(ValueTypes.ALL.get(ValueTypes.SYS_CURRENCY_CNY).getUnit()).isEqualTo("¥");
+        assertThat(ValueTypes.ALL.get(ValueTypes.SYS_CURRENCY_USD).getUnit()).isEqualTo("$");
+
+        // 1. Strongly-typed filtered query + ALL 16 PropertyTypes assertion on EQ-001 (JDK 8 POJO getters)
+        PageResult<TckEquipment> page = bridgeService.queryHighOeeEquipment();
+        assertThat(page.getTotal()).isEqualTo(1L);
+        TckEquipment eq = page.getRecords().get(0);
+        assertThat(eq.getEquipId()).isEqualTo("EQ-001");
+        assertThat(eq.getEquipName()).isEqualTo("五轴龙门加工中心 A1");
+        assertThat(eq.getStatus()).isEqualTo(TckEquipmentStatus.RUNNING);
+        assertThat(eq.getStatus().getDisplayName()).isEqualTo("运行中");
+        assertThat(eq.getHealthGrade()).isEqualTo("A");
+        assertThat(eq.getNotesRich()).contains("主轴高精度校准完成");
+        assertThat(eq.getLineNo()).isEqualTo(Integer.valueOf(1));
+        assertThat(eq.getCycleCount()).isEqualTo(Long.valueOf(900719925474001L));
+        assertThat(eq.getOeePct()).isEqualTo(Double.valueOf(88.5));
+        assertThat(eq.getDefectRatePpm()).isEqualTo(Double.valueOf(120.5));
+        assertThat(eq.getCycleTimeSec()).isEqualTo(Double.valueOf(42.5));
+        assertThat(eq.getSpindleLengthMm()).isEqualTo(Double.valueOf(1250.0));
+        assertThat(eq.getMachineMassKg()).isEqualTo(Double.valueOf(8450.5));
+        assertThat(eq.getInstallLat()).isEqualTo(Double.valueOf(30.5928));
+        assertThat(eq.getInstallLon()).isEqualTo(Double.valueOf(114.3055));
+        assertThat(eq.getSpindleTorqueNm()).isEqualTo(Double.valueOf(385.2));
+        assertThat(eq.getUnitCostCny()).isEqualByComparingTo(new BigDecimal("1250000.75"));
+        assertThat(eq.getImportPriceUsd()).isEqualByComparingTo(new BigDecimal("173611.21"));
+        assertThat(eq.getIsCritical()).isEqualTo(Boolean.TRUE);
+        assertThat(eq.getCommissionedDate()).isEqualTo(LocalDate.parse("2024-03-15"));
+        assertThat(eq.getLastHeartbeatAt()).isEqualTo(Instant.parse("2026-12-30T08:30:00Z"));
+        assertThat(eq.getTags()).contains("bottleneck", "cnc-5axis");
+        assertThat(eq.getSpecPayload()).containsEntry("vendor", "Shenyang-CNC");
+        assertThat(eq.getLocationPoint()).containsEntry("type", "Point");
+        assertThat(eq.getSafetyZone()).containsEntry("type", "Polygon");
+        assertThat(eq.getManualDoc()).isEqualTo("media_doc_001");
+        assertThat(eq.getInspectionPhotos()).containsExactly("media_img_001", "media_img_002");
+        assertThat(eq.getOwnerPhone()).isEqualTo("13800138001");
+        assertThat(eq.getOwnerEmail()).isEqualTo("lead.a1@example.com");
+        assertThat(eq.getOperatorIdCard()).isEqualTo("420106199001011234");
+        assertThat(eq.getTwinPortalUrl()).isEqualTo("https://twin.example.com/equip/EQ-001");
+
+        // Extended operators: ilike + geoBbox + tsAggCompare
+        PageResult<TckEquipment> extPage = bridgeService.queryByExtendedOperators();
+        assertThat(extPage.getTotal()).isEqualTo(1L);
+        assertThat(extPage.getRecords().get(0).getEquipId()).isEqualTo("EQ-001");
+
+        // 2. Strongly-typed Link traversal -> TckWorkOrder (custom enum + duration_min)
+        PageResult<TckWorkOrder> orders = bridgeService.traverseWorkOrders("EQ-001");
+        assertThat(orders.getRecords()).isNotEmpty();
+        TckWorkOrder wo = orders.getRecords().get(0);
+        assertThat(wo.getWoId()).isEqualTo("WO-1001");
+        assertThat(wo.getSeverity()).isEqualTo(TckWorkOrderSeverity.HIGH);
+        assertThat(wo.getSeverity().getDisplayName()).isEqualTo("高");
+        assertThat(wo.getEstimatedCost()).isEqualByComparingTo(new BigDecimal("4800.50"));
+        assertThat(wo.getPlannedDurationMin()).isEqualTo(Double.valueOf(90.0));
+        assertThat(wo.getAssigneeEmail()).isEqualTo("maint.eng@example.com");
+
+        // 3. Strongly-typed Aggregate -> AssetStatusAgg & Derived metric
+        PageResult<AssetStatusAgg> agg = bridgeService.aggregateAssetValueByStatus();
+        assertThat(agg.getRecords()).hasSize(2);
+        assertThat(agg.getRecords().get(0).getTotalAssetValue()).isNotNull();
+
+        MetricResult metric = bridgeService.evaluateAvgOee();
+        assertThat(metric.getDecimalValue()).isEqualByComparingTo(new BigDecimal("74.85"));
+
+        // 4. Time-Series typed point values & Strongly-typed Hosted Function
+        TimeSeriesResult ts = bridgeService.querySpindleTemperature("EQ-001");
+        assertThat(ts.getSeries()).hasSize(1);
+        assertThat(ts.getSeries().get(0).getPoints()).hasSize(3);
+        assertThat(ts.getSeries().get(0).getPoints().get(0).getDoubleValue()).isEqualTo(48.2);
+
+        CalcEquipmentRiskScoreOutput risk = bridgeService.computeRiskScore("EQ-001");
+        assertThat(risk.getLevel()).isEqualTo("HIGH");
+        assertThat(risk.getRiskScore()).isGreaterThanOrEqualTo(0.8);
+
+        // 5. Action 2PC execute (with BigDecimal budgetLimitCny), stage -> rollback & 409 conflict guard
+        ActionResult exec = bridgeService.dispatchMaintenance(
+                "EQ-002", "HIGH", "Boot 2.7 typed dispatch", "boot2-exec-001");
+        assertThat(exec.isSuccess()).isTrue();
+        assertThat(exec.getStatus()).isEqualTo("SUCCESS");
+        DispatchResult dispatchOut = exec.getDataAs(DispatchResult.class);
+        assertThat(dispatchOut.getDispatched()).isTrue();
+        assertThat(dispatchOut.getWorkOrderId()).isNotBlank();
+
+        ActionResult rolledBack = bridgeService.stageAndRollbackDemo("EQ-002");
+        assertThat(rolledBack.getStatus()).isEqualTo("ROLLED_BACK");
+
+        ActionRequest conflictReq = ActionRequest.builder()
+                .primaryKeyValue("EQ-002")
+                .param("forceConflict", Boolean.TRUE)
+                .idempotencyKey("boot2-conflict-001")
+                .build();
+        assertThatThrownBy(() -> client.actions().execute(TckEquipment.OBJECT_NAME, "dispatch_maintenance", conflictReq))
+                .isInstanceOf(LoambaseException.class)
+                .satisfies(err -> assertThat(((LoambaseException) err).isConflict()).isTrue());
+
+        // 6. Service Principal OAuth2 + 3 PII CLS masked fields + 403 cross-tenant isolation
+        ServicePrincipalTokenProvider spProvider = ServicePrincipalTokenProvider.builder()
+                .tokenEndpoint(baseUrl + "/oauth/token")
+                .clientId("erp-boot2-service")
+                .clientSecret("demo-secret")
+                .build();
+        OntologyClient spOntology = new OntologyClient(LoambaseClient.builder()
+                .baseUrl(baseUrl)
+                .tokenProvider(spProvider)
+                .workspaceId(workspaceId)
+                .tenantId(tenantId)
+                .build());
+        assertThat(spOntology.tckEquipment().query().limit(5).fetchPage().getRecords()).isNotEmpty();
+
+        OntologyClient memberOntology = new OntologyClient(LoambaseClient.builder()
+                .baseUrl(baseUrl)
+                .token(envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token"))
+                .workspaceId(workspaceId)
+                .tenantId(tenantId)
+                .build());
+        PageResult<TckEquipment> maskedPage = memberOntology.tckEquipment().query().limit(5).fetchPage();
+        TckEquipment maskedEq = maskedPage.getRecords().get(0);
+        assertThat(maskedPage.isMasked(TckEquipment.FIELD_OWNER_PHONE)).isTrue();
+        assertThat(maskedPage.isMasked(TckEquipment.FIELD_OWNER_EMAIL)).isTrue();
+        assertThat(maskedPage.isMasked(TckEquipment.FIELD_OPERATOR_ID_CARD)).isTrue();
+        assertThat(maskedPage.formatField(maskedEq.getOwnerPhone(), TckEquipment.FIELD_OWNER_PHONE)).isEqualTo("***");
+        assertThat(maskedPage.formatField(maskedEq.getOwnerEmail(), TckEquipment.FIELD_OWNER_EMAIL)).isEqualTo("***");
+        assertThat(maskedPage.formatField(maskedEq.getOperatorIdCard(), TckEquipment.FIELD_OPERATOR_ID_CARD)).isEqualTo("***");
+
+        OntologyClient tenantBOntology = new OntologyClient(LoambaseClient.builder()
+                .baseUrl(baseUrl)
+                .token(envOrDefault("LOAMBASE_TENANT_B_TOKEN", "tenant-b-token"))
+                .workspaceId(workspaceId)
+                .tenantId("tenant-2")
+                .build());
+        assertThatThrownBy(() -> tenantBOntology.tckEquipment().query().limit(5).fetchPage())
+                .isInstanceOf(LoambaseException.class)
+                .satisfies(err -> assertThat(((LoambaseException) err).isForbidden()).isTrue());
+    }
+
+    private static String envOrDefault(String name, String fallback) {
+        String val = System.getenv(name);
+        return (val == null || val.trim().isEmpty()) ? fallback : val.trim();
+    }
+}

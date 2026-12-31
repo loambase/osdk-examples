@@ -1,0 +1,25 @@
+{
+  "name": "loambase-react-starter",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Minimal React 19 + Vite + TypeScript starter using @loambase/osdk-react and CLI-generated Bridge types",
+  "scripts": {
+    "dev": "vite",
+    "dev:demo": "npx --yes @loambase/osdk-cli app dev --demo coldchain --upstream http://127.0.0.1:5173",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build --base=./"
+  },
+  "dependencies": {
+    "@loambase/osdk-react": "^0.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}
