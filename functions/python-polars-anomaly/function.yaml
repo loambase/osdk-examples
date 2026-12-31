@@ -1,0 +1,16 @@
+apiName: detect_equipment_anomalies
+displayName: Equipment OEE Anomaly Detector (Python Polars)
+description: Detects low-OEE equipment outliers from governed Loambase Analytics Slices using Polars
+scopeType: GLOBAL
+runtimeLanguage: python
+handlerName: handler:handler
+kind: SIMULATION_OPERATOR
+domain: manufacturing
+inputSchemaJson:
+  type: object
+  properties:
+    oeeThreshold:
+      type: number
+      default: 75.0
+outputSchemaJson:
+  type: object

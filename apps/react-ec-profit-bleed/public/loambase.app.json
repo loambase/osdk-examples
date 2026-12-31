@@ -1,0 +1,90 @@
+{
+  "contractVersion": "2.2",
+  "objects": [
+    "MktEcSku",
+    "MktEcProductionBatch",
+    "MktEcOrder",
+    "MktEcRefund",
+    "MktEcAdSpend",
+    "MktEcKolCampaign",
+    "MktEcProfitPeriod",
+    "MktEcReturnPeriod",
+    "MktEcActionTicket"
+  ],
+  "objectProperties": {
+    "MktEcProfitPeriod": [
+      "ad_spend",
+      "gross_gmv",
+      "is_fake_bestseller",
+      "net_loss_amount",
+      "net_profit",
+      "period_date",
+      "profit_key",
+      "refund_amount",
+      "return_rate_pct",
+      "sku_id",
+      "sku_name"
+    ],
+    "MktEcReturnPeriod": [
+      "batch_id",
+      "factory_name",
+      "kol_name",
+      "period_date",
+      "refund_only_amount",
+      "return_amount",
+      "return_key",
+      "return_rate_pct",
+      "returned_orders",
+      "shipped_orders",
+      "sku_id",
+      "sku_name",
+      "top_reason"
+    ],
+    "MktEcKolCampaign": [
+      "ad_spend",
+      "campaign_id",
+      "commission_rate",
+      "gross_gmv",
+      "kol_name",
+      "loss_amount",
+      "net_profit",
+      "period_date",
+      "refund_amount",
+      "slot_fee",
+      "true_roi"
+    ]
+  },
+  "metrics": [
+    "MktEcProfitPeriod.mkt_ec_net_loss_amount",
+    "MktEcProfitPeriod.mkt_ec_net_profit_amount",
+    "MktEcOrder.mkt_ec_gross_gmv",
+    "MktEcAdSpend.mkt_ec_ad_spend_total",
+    "MktEcRefund.mkt_ec_refund_amount_total",
+    "MktEcRefund.mkt_ec_refund_only_amount",
+    "MktEcReturnPeriod.mkt_ec_return_period_amount",
+    "MktEcProductionBatch.mkt_ec_batch_defect_qty",
+    "MktEcKolCampaign.mkt_ec_kol_loss_amount",
+    "MktEcKolCampaign.mkt_ec_kol_slot_fee_total",
+    "MktEcActionTicket.mkt_ec_ticket_saved_amount"
+  ],
+  "actions": [
+    "MktEcActionTicket.mkt_ec_create_ticket",
+    "MktEcActionTicket.mkt_ec_verify_ticket"
+  ],
+  "decisionModels": [
+    "mkt_ec_net_profit_diagnosis",
+    "mkt_ec_net_profit_scorecard",
+    "mkt_ec_return_root_diagnosis",
+    "mkt_ec_return_scorecard",
+    "mkt_ec_kol_roi_scorecard"
+  ],
+  "scenarios": [
+    "mkt_ec_closed_loop",
+    "action_plan",
+    "causal",
+    "*"
+  ],
+  "capabilities": [
+    "storage"
+  ]
+}

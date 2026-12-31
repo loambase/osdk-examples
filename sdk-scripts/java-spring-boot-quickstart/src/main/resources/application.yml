@@ -1,0 +1,6 @@
+loambase:
+  osdk:
+    base-url: ${LOAMBASE_BASE_URL:http://127.0.0.1:18080}
+    token: ${LOAMBASE_TOKEN:tck-admin-token}
+    workspace-id: ${LOAMBASE_WORKSPACE_ID:ws_tck_standard}
+    tenant-id: ${LOAMBASE_TENANT_ID:tenant-1}

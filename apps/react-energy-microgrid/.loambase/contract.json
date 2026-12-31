@@ -1,0 +1,99 @@
+{
+  "contractVersion": "2.2",
+  "allowedObjects": [
+    "EnergyPark",
+    "EnergyTransformer",
+    "EnergyPvArray",
+    "EnergyBessUnit",
+    "EnergyLoadCluster",
+    "EnergyTariffSlot",
+    "EnergyMeterPeriod",
+    "EnergyDispatchOrder"
+  ],
+  "allowedMetrics": [
+    "EnergyMeterPeriod.energy_peak_demand_kw",
+    "EnergyMeterPeriod.energy_demand_penalty_cny",
+    "EnergyMeterPeriod.energy_spike_usage_pct",
+    "EnergyMeterPeriod.energy_bess_arbitrage_cny",
+    "EnergyMeterPeriod.energy_pv_self_use_pct",
+    "EnergyTransformer.energy_transformer_load_kw",
+    "EnergyPvArray.energy_pv_output_kw",
+    "EnergyBessUnit.energy_bess_discharge_kw",
+    "EnergyLoadCluster.energy_cluster_peak_kw",
+    "EnergyTariffSlot.energy_tou_spike_rate"
+  ],
+  "allowedActions": [
+    "EnergyDispatchOrder.energy_dispatch_bess_schedule",
+    "EnergyLoadCluster.energy_throttle_ev_cluster"
+  ],
+  "allowedDecisionModels": [
+    "energy_demand_safety_guard",
+    "energy_cost_spike_diagnosis"
+  ],
+  "allowedFunctions": [],
+  "allowedScenarios": [
+    "action_plan",
+    "energy_microgrid_closed_loop",
+    "*"
+  ],
+  "declaredObjectProperties": {
+    "EnergyTransformer": [
+      "demand_redline_kw",
+      "load_ratio_pct",
+      "oil_temp_c",
+      "overload_kw",
+      "park_id",
+      "peak_load_kw",
+      "period_date",
+      "period_month",
+      "rated_capacity_kva",
+      "status",
+      "transformer_code",
+      "transformer_id",
+      "transformer_name"
+    ],
+    "EnergyTariffSlot": [
+      "base_ev_kw",
+      "base_press_kw",
+      "base_production_kw",
+      "base_pv_kw",
+      "hour_index",
+      "hour_label",
+      "park_id",
+      "period_date",
+      "period_month",
+      "price_cny_kwh",
+      "slot_id",
+      "tier",
+      "tier_label"
+    ],
+    "EnergyMeterPeriod": [
+      "bess2_valley_soc_pct",
+      "bess_arbitrage_cny",
+      "cost_excess_cny",
+      "critical_line_downtime_min",
+      "demand_penalty_cny",
+      "demand_redline_kw",
+      "ev_spike_load_kw",
+      "max_bess_soc_pct",
+      "meter_key",
+      "min_bess_soc_pct",
+      "park_id",
+      "park_name",
+      "peak_demand_kw",
+      "period_date",
+      "period_month",
+      "press_concurrent_kw",
+      "pv_drop_pct",
+      "pv_self_use_pct",
+      "scenario_tag",
+      "spike_usage_pct",
+      "total_cost_cny",
+      "total_kwh_mom_pct",
+      "transformer_code"
+    ]
+  },
+  "capabilities": [
+    "storage"
+  ]
+}

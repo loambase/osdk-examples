@@ -1,0 +1,65 @@
+name: Bump Loambase OSDK Versions
+
+on:
+  repository_dispatch:
+    types: [osdk-sdk-released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Released Loambase OSDK SemVer (e.g. 0.2.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bump SDK dependency versions across examples
+        env:
+          NEW_VERSION: ${{ github.event.client_payload.version || inputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const v = process.env.NEW_VERSION;
+            if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(v)) throw new Error("Invalid version: " + v);
+            for (const dir of [...fs.readdirSync("apps").map(d => path.join("apps", d)), "sdk-scripts/ts-node-quickstart"]) {
+              const p = path.join(dir, "package.json");
+              if (!fs.existsSync(p)) continue;
+              const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+              for (const sec of ["dependencies", "devDependencies"]) {
+                for (const k of Object.keys(pkg[sec] || {})) {
+                  if (k.startsWith("@loambase/osdk-")) pkg[sec][k] = "^" + v;
+                }
+              }
+              fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+            }
+            for (const p of ["sdk-scripts/python-polars-quickstart/pyproject.toml", "functions/python-polars-anomaly/pyproject.toml"]) {
+              if (!fs.existsSync(p)) continue;
+              const raw = fs.readFileSync(p, "utf8");
+              fs.writeFileSync(p, raw.replace(/loambase-osdk\[polars\]>=[^"]+/g, "loambase-osdk[polars]>=" + v));
+            }
+            const pom = "sdk-scripts/java-spring-boot-quickstart/pom.xml";
+            if (fs.existsSync(pom)) {
+              fs.writeFileSync(pom, fs.readFileSync(pom, "utf8").replace(/(<loambase\.osdk\.version>)[^<]+(<\/loambase\.osdk\.version>)/, "$1" + v + "$2"));
+            }
+            const goMod = "sdk-scripts/go-quickstart/go.mod";
+            if (fs.existsSync(goMod)) {
+              fs.writeFileSync(goMod, fs.readFileSync(goMod, "utf8").replace(/github\.com\/loambase\/loambase-osdk-go v\S+/, "github.com/loambase/loambase-osdk-go v" + v));
+            }
+          '
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(deps): bump Loambase OSDK to v${{ github.event.client_payload.version || inputs.version }}"
+          branch: "chore/bump-osdk-${{ github.event.client_payload.version || inputs.version }}"
+          title: "chore(deps): bump Loambase OSDK to v${{ github.event.client_payload.version || inputs.version }}"
+          body: "Automated SDK version bump triggered by `osdk-sdk-released`."

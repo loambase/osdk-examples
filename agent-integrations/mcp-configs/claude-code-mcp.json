@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "loambase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@loambase/osdk-cli",
+        "mcp",
+        "--profile",
+        "default"
+      ],
+      "env": {
+        "LOAMBASE_BASE_URL": "https://tenant-1.loambase.com",
+        "LOAMBASE_TOKEN": "<YOUR_LOAMBASE_PAT>",
+        "LOAMBASE_WORKSPACE_ID": "<YOUR_WORKSPACE_ID>"
+      }
+    }
+  }
+}

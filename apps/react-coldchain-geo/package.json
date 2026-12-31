@@ -1,0 +1,25 @@
+{
+  "name": "sc-coldchain-geo-warroom",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "医药冷链全国 3D 仓网应急沙盘 · 离线中国 3D 地理态势、2.5D 效期沙漏与 GSP 合规卫士、多杠杆 3D 航线重组推演与 QP 受控执行作战台",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "typecheck": "tsc --noEmit",
+    "dev:demo": "npx --yes @loambase/osdk-cli app dev --demo coldchain --upstream http://127.0.0.1:5173"
+  },
+  "dependencies": {
+    "@loambase/osdk-react": "^0.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}

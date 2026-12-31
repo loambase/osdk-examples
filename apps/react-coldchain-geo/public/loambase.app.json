@@ -1,0 +1,112 @@
+{
+  "contractVersion": "2.2",
+  "objects": [
+    "ScWarehouse",
+    "ScColdBatch",
+    "ScCarrier",
+    "ScTransportRoute",
+    "ScHospitalDemand",
+    "ScColdChainAlert",
+    "ScTransferOrder",
+    "ScGovernanceTicket"
+  ],
+  "objectProperties": {
+    "ScWarehouse": [
+      "city",
+      "cold_capacity_cbm",
+      "current_stock_value_cny",
+      "current_temp_c",
+      "lat",
+      "lng",
+      "near_expiry_value_cny",
+      "period_date",
+      "refrigeration_status",
+      "region",
+      "utilization_pct",
+      "wh_id",
+      "wh_name"
+    ],
+    "ScColdBatch": [
+      "batch_no",
+      "batch_value_cny",
+      "carrier_gsp_certified",
+      "days_to_redline_90d",
+      "expiry_days_left",
+      "gsp_breach_flag",
+      "gsp_status",
+      "max_temp_c",
+      "min_temp_c",
+      "near_expiry_value_cny",
+      "period_date",
+      "qty",
+      "region",
+      "sku_code",
+      "sku_name",
+      "unit_value_cny",
+      "wh_id"
+    ],
+    "ScHospitalDemand": [
+      "available_fefo_qty",
+      "city",
+      "demand_key",
+      "hospital_code",
+      "hospital_name",
+      "lat",
+      "lng",
+      "penalty_risk_cny",
+      "period_date",
+      "primary_wh_id",
+      "priority_level",
+      "region",
+      "required_qty",
+      "shortage_qty",
+      "sku_code",
+      "stock_hours_left",
+      "supply_status"
+    ],
+    "ScColdChainAlert": [
+      "alert_id",
+      "alert_type",
+      "detected_at",
+      "lat",
+      "lng",
+      "peak_temp_c",
+      "period_date",
+      "ref_batch_no",
+      "ref_wh_id",
+      "region",
+      "severity",
+      "severity_weight",
+      "summary"
+    ]
+  },
+  "metrics": [
+    "ScHospitalDemand.sc_shortage_qty_total",
+    "ScHospitalDemand.sc_penalty_risk_total",
+    "ScHospitalDemand.sc_critical_hospital_count",
+    "ScColdBatch.sc_near_expiry_value",
+    "ScColdBatch.sc_gsp_breach_count",
+    "ScColdChainAlert.sc_alert_severity_score",
+    "ScTransportRoute.sc_disrupted_route_delay_hrs",
+    "ScTransferOrder.sc_expedite_freight_total",
+    "ScTransferOrder.sc_transfer_qty_total",
+    "ScGovernanceTicket.sc_ticket_saved_value"
+  ],
+  "actions": [
+    "ScColdBatch.sc_lock_cold_batch",
+    "ScTransferOrder.sc_dispatch_transfer_plan"
+  ],
+  "decisionModels": [
+    "sc_gsp_compliance_guard",
+    "sc_shortage_expiry_scorecard"
+  ],
+  "scenarios": [
+    "action_plan",
+    "sc_coldchain_closed_loop",
+    "sc_coldchain_geo_warroom",
+    "*"
+  ],
+  "capabilities": [
+    "storage"
+  ]
+}

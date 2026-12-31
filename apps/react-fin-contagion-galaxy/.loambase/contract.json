@@ -1,0 +1,115 @@
+{
+  "contractVersion": "2.2",
+  "allowedObjects": [
+    "FinEntity",
+    "FinPerson",
+    "FinCreditFacility",
+    "FinGuarantee",
+    "FinCommercialBill",
+    "FinCollateral",
+    "FinRiskEvent",
+    "FinRiskTicket"
+  ],
+  "allowedMetrics": [
+    "FinCreditFacility.fin_direct_exposure_amt",
+    "FinCreditFacility.fin_penetrated_exposure_amt",
+    "FinCreditFacility.fin_unused_limit_amt",
+    "FinCreditFacility.fin_expected_credit_loss",
+    "FinCreditFacility.fin_collateral_coverage_pct",
+    "FinGuarantee.fin_guarantee_exposure_amt",
+    "FinGuarantee.fin_guarantee_circle_ratio",
+    "FinCommercialBill.fin_dishonored_bill_amt",
+    "FinRiskEvent.fin_risk_event_trigger_amt",
+    "FinCollateral.fin_effective_collateral_amt",
+    "FinRiskTicket.fin_ticket_saved_ecl_amt"
+  ],
+  "allowedActions": [
+    "FinCreditFacility.fin_freeze_credit_limit",
+    "FinRiskTicket.fin_dispatch_risk_ticket"
+  ],
+  "allowedDecisionModels": [
+    "fin_hidden_group_diagnosis",
+    "fin_concentration_guardrail"
+  ],
+  "allowedFunctions": [],
+  "allowedScenarios": [
+    "action_plan",
+    "fin_contagion_closed_loop",
+    "*"
+  ],
+  "declaredObjectProperties": {
+    "FinEntity": [
+      "cluster_code",
+      "cluster_name",
+      "collateral_coverage_pct",
+      "contagion_day",
+      "contagion_hop",
+      "controller_person_id",
+      "credit_rating",
+      "default_prob_pct",
+      "direct_exposure_amt",
+      "entity_id",
+      "entity_name",
+      "entity_role",
+      "expected_credit_loss_amt",
+      "galaxy_x",
+      "galaxy_y",
+      "guarantee_circle_ratio",
+      "in_triangle_loop",
+      "parent_entity_id",
+      "penetrated_exposure_amt",
+      "period_date",
+      "period_month",
+      "risk_status"
+    ],
+    "FinPerson": [
+      "beneficial_ownership_pct",
+      "controlled_entity_count",
+      "hidden_control_flag",
+      "home_address",
+      "id_card_no",
+      "mobile_phone",
+      "person_id",
+      "person_name",
+      "personal_bank_acct",
+      "risk_tag",
+      "role_label"
+    ],
+    "FinCreditFacility": [
+      "approved_limit_amt",
+      "cluster_code",
+      "collateral_coverage_pct",
+      "collateral_value_amt",
+      "concentration_ratio_pct",
+      "direct_exposure_amt",
+      "drawn_amt",
+      "entity_id",
+      "entity_name",
+      "expected_credit_loss_amt",
+      "facility_id",
+      "facility_status",
+      "facility_type",
+      "penetrated_exposure_amt",
+      "period_date",
+      "period_month",
+      "unused_limit_amt"
+    ],
+    "FinGuarantee": [
+      "circle_leverage_ratio",
+      "contagion_lag_days",
+      "guarantee_amt",
+      "guarantee_id",
+      "guarantee_name",
+      "guarantee_type",
+      "guaranteed_entity_id",
+      "guarantor_entity_id",
+      "is_circle_edge",
+      "period_date",
+      "period_month",
+      "status"
+    ]
+  },
+  "capabilities": [
+    "storage"
+  ]
+}

@@ -1,0 +1,26 @@
+name: Verify Python Examples
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v4
+      - name: Run Python hosted function tests
+        run: |
+          cd functions/python-polars-anomaly
+          uv sync --extra dev
+          uv run pytest -v
+      - name: Syntax-check Python Polars quickstart
+        run: |
+          cd sdk-scripts/python-polars-quickstart
+          uv sync
+          uv run python -m py_compile main.py

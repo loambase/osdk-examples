@@ -1,0 +1,28 @@
+name: Verify React & Vue Apps + TS Quickstart
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-ts-apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Typecheck & build all apps
+        run: |
+          for dir in apps/*; do
+            echo "=== Checking ${dir} ==="
+            (cd "${dir}" && pnpm install && pnpm typecheck && pnpm build)
+          done
+      - name: Typecheck TS quickstart & run TS function tests
+        run: |
+          (cd sdk-scripts/ts-node-quickstart && pnpm install && pnpm typecheck)
+          (cd functions/ts-risk-scoring && node --test)

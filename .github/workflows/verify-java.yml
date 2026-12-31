@@ -1,0 +1,20 @@
+name: Verify Java Spring Boot Quickstart
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+      - name: Compile Java quickstart & tests
+        working-directory: sdk-scripts/java-spring-boot-quickstart
+        run: mvn -B test-compile

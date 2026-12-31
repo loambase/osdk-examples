@@ -1,0 +1,25 @@
+{
+  "name": "ec-profit-bleed-warroom",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "星澜优选 · 虚假爆款失血解剖室（动态失血桑基河流 + SKU 引力四象限雷达 + 多杠杆利润止血调音台）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "typecheck": "tsc --noEmit",
+    "dev:demo": "npx --yes @loambase/osdk-cli app dev --demo ecommerce --upstream http://127.0.0.1:5173"
+  },
+  "dependencies": {
+    "@loambase/osdk-react": "^0.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}

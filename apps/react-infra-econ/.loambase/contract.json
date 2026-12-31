@@ -1,0 +1,136 @@
+{
+  "contractVersion": "2.2",
+  "allowedObjects": [
+    "InfraProject",
+    "InfraEconPeriod",
+    "InfraCostVariance",
+    "InfraCashFlowPeriod",
+    "InfraChangeClaim",
+    "InfraContract",
+    "InfraSubcontractor",
+    "InfraGovernanceTicket"
+  ],
+  "objectProperties": {
+    "InfraProject": [
+      "project_code",
+      "project_name",
+      "project_type",
+      "region_code",
+      "start_date",
+      "plan_end_date"
+    ],
+    "InfraEconPeriod": [
+      "econ_key",
+      "project_code",
+      "period_month",
+      "gross_margin_pct",
+      "margin_erosion_amt",
+      "two_funds_total_amt",
+      "net_cash_flow_amt"
+    ],
+    "InfraContract": [
+      "contract_no",
+      "project_code",
+      "vendor_name",
+      "contract_amount",
+      "ai_back_to_back_clause",
+      "ai_price_adjustment_cap",
+      "compliance_grade",
+      "compliance_score"
+    ]
+  },
+  "allowedMetrics": [
+    "InfraEconPeriod.infra_avg_gross_margin_pct",
+    "InfraEconPeriod.infra_margin_erosion_amt",
+    "InfraEconPeriod.infra_two_funds_total",
+    "InfraEconPeriod.infra_cash_deficit_total",
+    "InfraContract.infra_high_risk_contract_amt"
+  ],
+  "allowedActions": [
+    "InfraGovernanceTicket.create_infra_governance_ticket"
+  ],
+  "allowedDecisionModels": [
+    "infra_econ_root_cause_diagnosis",
+    "infra_econ_health_scorecard"
+  ],
+  "allowedFunctions": [],
+  "allowedScenarios": [
+    "action_plan",
+    "infra_econ_warroom",
+    "*"
+  ],
+  "capabilities": [
+    "storage",
+    "media"
+  ],
+  "declaredObjectProperties": {
+    "InfraProject": [
+      "contract_total_amt",
+      "plan_end_date",
+      "project_code",
+      "project_manager",
+      "project_name",
+      "project_type",
+      "region_code",
+      "start_date",
+      "target_margin_pct"
+    ],
+    "InfraEconPeriod": [
+      "actual_cost_amt",
+      "actual_output_amt",
+      "ar_balance_amt",
+      "ar_overdue_90d_amt",
+      "budget_cost_amt",
+      "cash_deficit_amt",
+      "cash_in_amt",
+      "cash_out_amt",
+      "cost_overrun_amt",
+      "econ_key",
+      "gross_margin_pct",
+      "gross_profit_amt",
+      "high_risk_contract_cnt",
+      "high_risk_subcontract_amt",
+      "margin_erosion_amt",
+      "margin_gap_pp",
+      "material_cost_amt",
+      "net_cash_flow_amt",
+      "output_completion_pct",
+      "owner_billed_amt",
+      "period_date",
+      "period_month",
+      "plan_output_amt",
+      "project_code",
+      "project_name",
+      "project_type",
+      "region_code",
+      "subcontract_cost_amt",
+      "target_margin_pct",
+      "two_funds_ratio_pct",
+      "two_funds_total_amt",
+      "unapproved_claim_amt",
+      "unbilled_wip_amt"
+    ],
+    "InfraContract": [
+      "contract_amount",
+      "contract_name",
+      "contract_no",
+      "contract_pdf_docs",
+      "contract_type",
+      "erp_status",
+      "high_prepay_exposure_amt",
+      "is_blacklisted",
+      "over_budget_amt",
+      "payment_terms_days",
+      "period_date",
+      "prepayment_ratio_pct",
+      "project_code",
+      "qual_level",
+      "safety_license_expiry_date",
+      "settled_total_amt",
+      "signed_date",
+      "unapproved_claim_amt",
+      "vendor_code",
+      "vendor_name"
+    ]
+  }
+}

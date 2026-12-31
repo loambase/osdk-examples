@@ -1,0 +1,33 @@
+apiName: calc_equipment_risk_score
+displayName: Equipment Risk Scoring (TypeScript)
+description: Computes deterministic equipment risk score from OEE, fault count, and spindle temperature
+scopeType: GLOBAL
+runtimeLanguage: typescript
+handlerName: handler.mjs:handler
+kind: GENERAL
+inputSchemaJson:
+  type: object
+  required:
+    - equipId
+  properties:
+    equipId:
+      type: string
+    oeePct:
+      type: number
+    faultCount:
+      type: integer
+    spindleTempC:
+      type: number
+outputSchemaJson:
+  type: object
+  properties:
+    equipId:
+      type: string
+    riskScore:
+      type: number
+    level:
+      type: string
+    factors:
+      type: array
+      items:
+        type: string
