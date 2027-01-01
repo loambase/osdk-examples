@@ -1,7 +1,9 @@
 {
   "contractVersion": "2.2",
-  "generatedAt": "2027-01-01T05:14:08.236Z",
+  "schemaFingerprint": "65326b0211dc",
+  "generatedAt": "2027-01-01T06:20:24.205Z",
   "workspaceId": "ws_tck_standard",
+  "target": "http",
   "allowedObjects": [
     "tck_equipment",
     "tck_work_order"
@@ -37,219 +39,304 @@
           "apiName": "equip_id",
           "displayName": "设备编码",
           "dataType": "STRING",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "equip_name",
           "displayName": "设备名称",
           "dataType": "STRING",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "status",
           "displayName": "运行状态",
           "dataType": "STRING",
+          "writable": true,
           "pii": false,
           "enumValues": [
             "RUNNING",
             "IDLE",
             "FAULT"
-          ]
+          ],
+          "enumLabels": {
+            "RUNNING": "运行中",
+            "IDLE": "待机",
+            "FAULT": "故障停机"
+          }
         },
         {
           "apiName": "health_grade",
           "displayName": "健康等级（派生只读）",
           "dataType": "STRING",
+          "writable": false,
           "pii": false
         },
         {
           "apiName": "notes_rich",
           "displayName": "维护说明",
           "dataType": "RICH_TEXT",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "line_no",
           "displayName": "产线编号",
           "dataType": "INTEGER",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "cycle_count",
           "displayName": "累计周期数",
           "dataType": "LONG",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "oee_pct",
           "displayName": "综合效率",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.percent_0_100"
         },
         {
           "apiName": "defect_rate_ppm",
           "displayName": "不良率 (PPM)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.ppm"
         },
         {
           "apiName": "cycle_time_sec",
           "displayName": "单件节拍时长 (秒)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.duration_sec"
         },
         {
           "apiName": "spindle_length_mm",
           "displayName": "主轴行程尺寸 (mm)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.length_mm"
         },
         {
           "apiName": "machine_mass_kg",
           "displayName": "整机重量 (kg)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.mass_kg"
         },
         {
           "apiName": "install_lat",
           "displayName": "安装纬度 (WGS84)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.geo_lat"
         },
         {
           "apiName": "install_lon",
           "displayName": "安装经度 (WGS84)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.geo_lon"
         },
         {
           "apiName": "spindle_torque_nm",
           "displayName": "主轴额定扭矩 (N·m)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "mfg.torque_nm"
         },
         {
           "apiName": "unit_cost_cny",
           "displayName": "单台资产价值 (CNY)",
           "dataType": "DECIMAL",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.currency_cny"
         },
         {
           "apiName": "import_price_usd",
           "displayName": "进口报关单价 (USD)",
           "dataType": "DECIMAL",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.currency_usd"
         },
         {
           "apiName": "is_critical",
           "displayName": "是否瓶颈设备",
           "dataType": "BOOLEAN",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "commissioned_date",
           "displayName": "投产日期",
           "dataType": "DATE",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "last_heartbeat_at",
           "displayName": "最近心跳时间",
           "dataType": "TIMESTAMP",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "tags",
           "displayName": "标签列表",
           "dataType": "ARRAY",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "spec_payload",
           "displayName": "扩展规格",
           "dataType": "STRUCT",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "location_point",
           "displayName": "车间坐标",
           "dataType": "GEOPOINT",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "safety_zone",
           "displayName": "安全围栏",
           "dataType": "GEOSHAPE",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "manual_doc",
           "displayName": "操作手册",
           "dataType": "MEDIA_REF",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "inspection_photos",
           "displayName": "巡检照片集",
           "dataType": "MEDIA_LIST",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "spindle_temp_ts",
           "displayName": "主轴温度曲线",
           "dataType": "TIME_SERIES",
-          "pii": false
+          "writable": false,
+          "pii": false,
+          "valueTypeRef": "sys.temperature_c"
         },
         {
           "apiName": "owner_phone",
           "displayName": "负责人电话",
           "dataType": "STRING",
-          "pii": true
+          "writable": true,
+          "pii": true,
+          "valueTypeRef": "sys.phone_cn"
         },
         {
           "apiName": "owner_email",
           "displayName": "负责人邮箱",
           "dataType": "STRING",
-          "pii": true
+          "writable": true,
+          "pii": true,
+          "valueTypeRef": "sys.email"
         },
         {
           "apiName": "operator_id_card",
           "displayName": "操作员身份证号",
           "dataType": "STRING",
-          "pii": true
+          "writable": true,
+          "pii": true,
+          "valueTypeRef": "sys.cn_id_card"
         },
         {
           "apiName": "twin_portal_url",
           "displayName": "数字孪生看板链接",
           "dataType": "STRING",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.url"
         }
       ],
       "timeSeriesProperties": [
         "spindle_temp_ts"
       ],
+      "links": [
+        {
+          "linkName": "equipment_work_orders",
+          "displayName": "关联维保工单",
+          "targetObjectName": "tck_work_order",
+          "cardinality": "ONE_TO_MANY"
+        }
+      ],
       "metrics": [
         {
           "apiName": "total_asset_value",
           "displayName": "资产总价值",
-          "metricType": "BASE"
+          "metricType": "BASE",
+          "unit": "¥"
         },
         {
           "apiName": "avg_oee_pct",
           "displayName": "平均 OEE",
-          "metricType": "DERIVED"
+          "metricType": "DERIVED",
+          "unit": "%"
         }
       ],
       "actions": [
         {
           "apiName": "dispatch_maintenance",
           "displayName": "派发设备维保单",
-          "bindingType": "SINGLE_INSTANCE"
+          "bindingType": "SINGLE_INSTANCE",
+          "parameters": [
+            {
+              "name": "priority",
+              "dataType": "STRING",
+              "required": true
+            },
+            {
+              "name": "reason",
+              "dataType": "STRING",
+              "required": true
+            },
+            {
+              "name": "budget_limit_cny",
+              "dataType": "DECIMAL",
+              "required": false
+            }
+          ]
         },
         {
           "apiName": "batch_mark_status",
           "displayName": "批量变更设备状态",
-          "bindingType": "MULTI_INSTANCE"
+          "bindingType": "MULTI_INSTANCE",
+          "parameters": [
+            {
+              "name": "target_status",
+              "dataType": "STRING",
+              "required": true
+            }
+          ]
         }
       ]
     },
@@ -262,46 +349,63 @@
           "apiName": "wo_id",
           "displayName": "工单号",
           "dataType": "STRING",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "equip_id",
           "displayName": "设备编码",
           "dataType": "STRING",
+          "writable": true,
           "pii": false
         },
         {
           "apiName": "severity",
           "displayName": "严重等级",
           "dataType": "STRING",
+          "writable": true,
           "pii": false,
           "enumValues": [
             "LOW",
             "MEDIUM",
             "HIGH",
             "CRITICAL"
-          ]
+          ],
+          "enumLabels": {
+            "LOW": "低",
+            "MEDIUM": "中",
+            "HIGH": "高",
+            "CRITICAL": "紧急"
+          },
+          "valueTypeRef": "mfg.work_order_severity"
         },
         {
           "apiName": "estimated_cost",
           "displayName": "预估费用 (CNY)",
           "dataType": "DECIMAL",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.currency_cny"
         },
         {
           "apiName": "planned_duration_min",
           "displayName": "计划维保时长 (分钟)",
           "dataType": "DOUBLE",
-          "pii": false
+          "writable": true,
+          "pii": false,
+          "valueTypeRef": "sys.duration_min"
         },
         {
           "apiName": "assignee_email",
           "displayName": "工程师邮箱",
           "dataType": "STRING",
-          "pii": true
+          "writable": true,
+          "pii": true,
+          "valueTypeRef": "sys.email"
         }
       ],
       "timeSeriesProperties": [],
+      "links": [],
       "metrics": [],
       "actions": []
     }

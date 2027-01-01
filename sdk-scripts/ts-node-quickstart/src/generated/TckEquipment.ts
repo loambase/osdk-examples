@@ -360,6 +360,9 @@ export const TckEquipmentFields = {
   twinPortalUrl: "twin_portal_url",
 } as const;
 
+/** 产线设备台账 合法线名属性键联合类型 */
+export type TckEquipmentFieldName = (typeof TckEquipmentFields)[keyof typeof TckEquipmentFields];
+
 /** 运行状态 枚举展示文案 */
 export const TckEquipmentStatusLabels: Record<NonNullable<TckEquipment["status"]>, string> = {
   "RUNNING": "运行中",
@@ -587,6 +590,30 @@ export class TckEquipmentObject extends RuntimeObject<TckEquipment> {
     /** 派发设备维保单 (dispatch_maintenance) */
     async dispatchMaintenance(parameters?: TckEquipmentDispatchMaintenanceInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
         return this.client.action.execute("dispatch_maintenance", parameters ?? {}, { ...options, onObject: { objectTypeName: this.objectTypeName, primaryKey: this.primaryKey } });
+    }
+
+    /**
+     * 校验：派发设备维保单 (dispatch_maintenance)
+     * binding=SINGLE_INSTANCE
+     */
+    async validateDispatchMaintenance(parameters?: TckEquipmentDispatchMaintenanceInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
+        return this.client.action.validate("dispatch_maintenance", parameters ?? {}, { ...options, onObject: { objectTypeName: this.objectTypeName, primaryKey: this.primaryKey } });
+    }
+
+    /**
+     * 预演：派发设备维保单 (dispatch_maintenance)
+     * binding=SINGLE_INSTANCE
+     */
+    async dryRunDispatchMaintenance(parameters?: TckEquipmentDispatchMaintenanceInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
+        return this.client.action.dryRun("dispatch_maintenance", parameters ?? {}, { ...options, onObject: { objectTypeName: this.objectTypeName, primaryKey: this.primaryKey } });
+    }
+
+    /**
+     * 暂存：派发设备维保单 (dispatch_maintenance)
+     * binding=SINGLE_INSTANCE
+     */
+    async stageDispatchMaintenance(parameters?: TckEquipmentDispatchMaintenanceInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
+        return this.client.action.stage("dispatch_maintenance", parameters ?? {}, { ...options, onObject: { objectTypeName: this.objectTypeName, primaryKey: this.primaryKey } });
     }
 
     /**

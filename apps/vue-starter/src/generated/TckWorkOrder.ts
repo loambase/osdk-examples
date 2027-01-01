@@ -1,3 +1,4 @@
+import type { WhereClause, DecimalFilterOps, EnumFilterOps, NumberFilterOps, StringFilterOps } from "./where-types.js";
 import type { SysCurrencyCny, SysDurationMin, SysEmail } from "./value-types.js";
 
 /**
@@ -90,6 +91,9 @@ export const TckWorkOrderFields = {
   assignee_email: "assignee_email",
 } as const;
 
+/** 维保工单 合法线名属性键联合类型 */
+export type TckWorkOrderFieldName = (typeof TckWorkOrderFields)[keyof typeof TckWorkOrderFields];
+
 /** 严重等级 枚举展示文案 */
 export const TckWorkOrderSeverityLabels: Record<NonNullable<TckWorkOrder["severity"]>, string> = {
   "LOW": "低",
@@ -97,3 +101,16 @@ export const TckWorkOrderSeverityLabels: Record<NonNullable<TckWorkOrder["severi
   "HIGH": "高",
   "CRITICAL": "紧急",
 };
+
+/** 维保工单 强类型过滤字段映射（按物理类型锁定合法操作符） */
+export interface TckWorkOrderWhereFieldMap {
+    wo_id?: StringFilterOps;
+    equip_id?: StringFilterOps;
+    severity?: EnumFilterOps<"LOW" | "MEDIUM" | "HIGH" | "CRITICAL">;
+    estimated_cost?: DecimalFilterOps;
+    planned_duration_min?: NumberFilterOps;
+    assignee_email?: StringFilterOps;
+}
+
+/** 维保工单 强类型 $where 过滤条件（支持 $and / $or / $not 组合） */
+export type TckWorkOrderWhereInput = WhereClause<TckWorkOrderWhereFieldMap>;

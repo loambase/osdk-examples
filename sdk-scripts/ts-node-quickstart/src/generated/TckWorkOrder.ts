@@ -91,6 +91,9 @@ export const TckWorkOrderFields = {
   assigneeEmail: "assignee_email",
 } as const;
 
+/** 维保工单 合法线名属性键联合类型 */
+export type TckWorkOrderFieldName = (typeof TckWorkOrderFields)[keyof typeof TckWorkOrderFields];
+
 /** 严重等级 枚举展示文案 */
 export const TckWorkOrderSeverityLabels: Record<NonNullable<TckWorkOrder["severity"]>, string> = {
   "LOW": "低",

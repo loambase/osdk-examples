@@ -1,3 +1,4 @@
+import type { WhereClause, ArrayFilterOps, BooleanFilterOps, DateFilterOps, DecimalFilterOps, EnumFilterOps, GeoPointFilterOps, GeoShapeFilterOps, MediaFilterOps, NumberFilterOps, StringFilterOps, StructFilterOps, TimeSeriesFilterOps } from "./where-types.js";
 import type { SysPercent0100, SysPpm, SysDurationSec, SysLengthMm, SysMassKg, SysGeoLat, SysGeoLon, MfgTorqueNm, SysCurrencyCny, SysCurrencyUsd, SysTemperatureC, SysPhoneCn, SysEmail, SysCnIdCard, SysUrl } from "./value-types.js";
 
 /**
@@ -356,9 +357,50 @@ export const TckEquipmentFields = {
   twin_portal_url: "twin_portal_url",
 } as const;
 
+/** 产线设备台账 合法线名属性键联合类型 */
+export type TckEquipmentFieldName = (typeof TckEquipmentFields)[keyof typeof TckEquipmentFields];
+
 /** 运行状态 枚举展示文案 */
 export const TckEquipmentStatusLabels: Record<NonNullable<TckEquipment["status"]>, string> = {
   "RUNNING": "运行中",
   "IDLE": "待机",
   "FAULT": "故障停机",
 };
+
+/** 产线设备台账 强类型过滤字段映射（按物理类型锁定合法操作符） */
+export interface TckEquipmentWhereFieldMap {
+    equip_id?: StringFilterOps;
+    equip_name?: StringFilterOps;
+    status?: EnumFilterOps<"RUNNING" | "IDLE" | "FAULT">;
+    health_grade?: StringFilterOps;
+    notes_rich?: StringFilterOps;
+    line_no?: NumberFilterOps;
+    cycle_count?: NumberFilterOps;
+    oee_pct?: NumberFilterOps;
+    defect_rate_ppm?: NumberFilterOps;
+    cycle_time_sec?: NumberFilterOps;
+    spindle_length_mm?: NumberFilterOps;
+    machine_mass_kg?: NumberFilterOps;
+    install_lat?: NumberFilterOps;
+    install_lon?: NumberFilterOps;
+    spindle_torque_nm?: NumberFilterOps;
+    unit_cost_cny?: DecimalFilterOps;
+    import_price_usd?: DecimalFilterOps;
+    is_critical?: BooleanFilterOps;
+    commissioned_date?: DateFilterOps;
+    last_heartbeat_at?: DateFilterOps;
+    tags?: ArrayFilterOps;
+    spec_payload?: StructFilterOps;
+    location_point?: GeoPointFilterOps;
+    safety_zone?: GeoShapeFilterOps;
+    manual_doc?: MediaFilterOps;
+    inspection_photos?: MediaFilterOps;
+    spindle_temp_ts?: TimeSeriesFilterOps;
+    owner_phone?: StringFilterOps;
+    owner_email?: StringFilterOps;
+    operator_id_card?: StringFilterOps;
+    twin_portal_url?: StringFilterOps;
+}
+
+/** 产线设备台账 强类型 $where 过滤条件（支持 $and / $or / $not 组合） */
+export type TckEquipmentWhereInput = WhereClause<TckEquipmentWhereFieldMap>;

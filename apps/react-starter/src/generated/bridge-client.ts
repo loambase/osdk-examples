@@ -1,7 +1,80 @@
-import type { TckEquipment } from "./TckEquipment.js";
-import type { TckWorkOrder } from "./TckWorkOrder.js";
+import type { TckEquipment, TckEquipmentWhereInput, TckEquipmentFieldName } from "./TckEquipment.js";
+import type { TckWorkOrder, TckWorkOrderWhereInput, TckWorkOrderFieldName } from "./TckWorkOrder.js";
 import type { OntologyActionInputMap } from "./action-inputs.js";
 import type { CalcEquipmentRiskScoreInput, CalcEquipmentRiskScoreOutput, SimulateLineRebalanceInput } from "./function-types.js";
+export interface BridgeTypedQueryOptions<TWhere, TField extends string = string> {
+  where?: TWhere | Record<string, unknown>;
+  select?: TField[];
+  orderBy?: Array<{ field?: TField; propertyApiName?: TField; direction?: 'ASC' | 'DESC' | 'asc' | 'desc' }>;
+  page?: number;
+  pageSize?: number;
+  countTotal?: boolean;
+  cursor?: string;
+  keyword?: string;
+  timeRange?: Record<string, unknown>;
+  semanticSearch?: Record<string, unknown>;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+export interface BridgeTypedAggregateOptions<TWhere, TField extends string = string> {
+  where?: TWhere | Record<string, unknown>;
+  groupBy?: Array<TField | { field?: TField; propertyApiName?: TField; timeGranularity?: string; alias?: string; fillGaps?: boolean }>;
+  metrics: Array<{ metricApiName?: string; field?: TField; propertyApiName?: TField; operator?: string; op?: string; alias?: string }>;
+  having?: Record<string, unknown>;
+  orderBy?: Array<{ field?: TField | string; propertyApiName?: TField | string; direction?: 'ASC' | 'DESC' | 'asc' | 'desc' }>;
+  limit?: number;
+  timeRange?: Record<string, unknown>;
+  signal?: AbortSignal;
+}
+
+export interface BridgeTypedFacetOptions<TWhere, TField extends string = string> {
+  where?: TWhere | Record<string, unknown>;
+  facets: Array<{ propertyApiName: TField; limit?: number; sortBy?: 'COUNT_DESC' | 'VALUE_ASC' | 'VALUE_DESC' }>;
+  signal?: AbortSignal;
+}
+
+export interface BridgeTypedTraverseOptions<TLink extends string = string> {
+  primaryKey: string;
+  linkName?: TLink;
+  relationPath?: Array<TLink | string>;
+  maxDepth?: number;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface BridgeTypedMetricOptions<TWhere, TField extends string = string> {
+  where?: TWhere | Record<string, unknown>;
+  groupBy?: Array<TField | { field?: TField; propertyApiName?: TField; timeGranularity?: string; alias?: string }>;
+  having?: Record<string, unknown>;
+  orderBy?: Array<{ field?: TField | string; propertyApiName?: TField | string; direction?: 'ASC' | 'DESC' | 'asc' | 'desc' }>;
+  limit?: number;
+  timeRange?: Record<string, unknown>;
+  timeCompare?: Array<'YOY' | 'MOM' | 'WOW'>;
+  metricType?: string;
+  alias?: string;
+  signal?: AbortSignal;
+}
+
+export interface BridgeActionCallOptions {
+  primaryKeyValue?: string;
+  primaryKeyValues?: string[];
+  idempotencyKey?: string;
+  purpose?: string;
+  stage?: boolean;
+}
+
+export type BridgeActionHandle<TInput> = ((
+  input: TInput,
+  options?: BridgeActionCallOptions,
+) => Promise<Record<string, unknown>>) & {
+  readonly apiName: string;
+  execute: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) => Promise<Record<string, unknown>>;
+  stage: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) => Promise<Record<string, unknown>>;
+  dryRun: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) => Promise<Record<string, unknown>>;
+  validate: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) => Promise<Record<string, unknown>>;
+};
+
 export interface BridgeTransportLike {
   readonly mode?: string;
   query<T = Record<string, unknown>>(objectName: string, options?: Record<string, unknown>): Promise<{ records: T[]; total: number; page: number; pageSize: number; maskedProperties: Record<string, string>; warnings?: string[]; traceId?: string }>;
@@ -27,6 +100,8 @@ export interface BridgeTransportLike {
   getMyPermissions?(): Promise<{ workspaceId?: string; permissions: Record<string, Record<string, string[]>>; globalRoles: string[]; traceId?: string }>;
   runAction(objectName: string, actionName: string, options?: Record<string, unknown>): Promise<Record<string, unknown>>;
   stageAction(objectName: string, actionName: string, options?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  dryRunAction?(objectName: string, actionName: string, options?: Record<string, unknown>): Promise<Record<string, unknown>>;
+  validateAction?(objectName: string, actionName: string, options?: Record<string, unknown>): Promise<Record<string, unknown>>;
   stageActionPlan(options: Record<string, unknown>): Promise<Record<string, unknown>>;
   exportChangeOrder(options: Record<string, unknown>): Promise<Record<string, unknown>>;
 }
@@ -37,6 +112,35 @@ export function resolveDefaultBridge(): BridgeTransportLike {
     throw new Error('window.loambase is not initialized. Run inside Loambase host or osdk app dev.');
   }
   return g;
+}
+
+function makeBridgeActionHandle<TInput>(
+  getTr: () => BridgeTransportLike,
+  objectName: string,
+  actionName: string,
+): BridgeActionHandle<TInput> {
+  const fn = (input: TInput, options?: BridgeActionCallOptions) =>
+    options?.stage
+      ? getTr().stageAction(objectName, actionName, { ...options, input })
+      : getTr().runAction(objectName, actionName, { ...options, input });
+  return Object.assign(fn, {
+    apiName: actionName,
+    execute: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) =>
+      getTr().runAction(objectName, actionName, { ...options, input }),
+    stage: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) =>
+      getTr().stageAction(objectName, actionName, { ...options, input }),
+    dryRun: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) => {
+      const t = getTr();
+      if (t.dryRunAction) return t.dryRunAction(objectName, actionName, { ...options, input });
+      return t.runAction(objectName, actionName, { ...options, input, dryRun: true });
+    },
+    validate: (input: TInput, options?: Omit<BridgeActionCallOptions, 'stage'>) => {
+      const t = getTr();
+      if (t.validateAction) return t.validateAction(objectName, actionName, { ...options, input });
+      if (t.dryRunAction) return t.dryRunAction(objectName, actionName, { ...options, input });
+      return t.runAction(objectName, actionName, { ...options, input, dryRun: true });
+    },
+  });
 }
 
 function invokeBridgeFunction<TOutput = unknown, TInput extends object = object>(tr: BridgeTransportLike, apiName: string, input: TInput = {} as TInput): Promise<{ result: TOutput; traceId?: string }> {
@@ -73,21 +177,21 @@ export function createTypedBridgeClient(transport?: BridgeTransportLike) {
     objects: {
       tckEquipment: {
         objectName: "tck_equipment" as const,
-        query: (options?: Record<string, unknown>) => tr().query<TckEquipment>("tck_equipment", options),
-        aggregate: <TRow = Record<string, unknown>>(options: Record<string, unknown>) => {
+        query: (options?: BridgeTypedQueryOptions<TckEquipmentWhereInput, TckEquipmentFieldName>) => tr().query<TckEquipment>("tck_equipment", options as Record<string, unknown> | undefined),
+        aggregate: <TRow = Record<string, unknown>>(options: BridgeTypedAggregateOptions<TckEquipmentWhereInput, TckEquipmentFieldName>) => {
           const t = tr();
           if (!t.aggregate) throw new Error('Current transport does not support aggregate');
-          return t.aggregate<TRow>("tck_equipment", options);
+          return t.aggregate<TRow>("tck_equipment", options as unknown as Record<string, unknown>);
         },
-        facets: (options: Record<string, unknown>) => {
+        facets: (options: BridgeTypedFacetOptions<TckEquipmentWhereInput, TckEquipmentFieldName>) => {
           const t = tr();
           if (!t.facets) throw new Error('Current transport does not support facets');
-          return t.facets("tck_equipment", options);
+          return t.facets("tck_equipment", options as unknown as Record<string, unknown>);
         },
-        traverse: (options: Record<string, unknown>) => {
+        traverse: (options: BridgeTypedTraverseOptions<"equipment_work_orders">) => {
           const t = tr();
           if (!t.traverse) throw new Error('Current transport does not support traverse');
-          return t.traverse("tck_equipment", options);
+          return t.traverse("tck_equipment", options as unknown as Record<string, unknown>);
         },
         timeseries: {
           spindleTempTs: (options?: { primaryKeys?: string[]; startTime?: string; endTime?: string; filters?: Record<string, unknown>; includeExtraColumns?: boolean; maxPoints?: number }) => {
@@ -97,14 +201,12 @@ export function createTypedBridgeClient(transport?: BridgeTransportLike) {
           },
         },
         metrics: {
-          totalAssetValue: (options?: Record<string, unknown>) => tr().queryMetric("tck_equipment", "total_asset_value", { metricType: "BASE", ...options }),
-          avgOeePct: (options?: Record<string, unknown>) => tr().queryMetric("tck_equipment", "avg_oee_pct", { metricType: "DERIVED", ...options }),
+          totalAssetValue: (options?: BridgeTypedMetricOptions<TckEquipmentWhereInput, TckEquipmentFieldName>) => tr().queryMetric("tck_equipment", "total_asset_value", { metricType: "BASE", ...(options as Record<string, unknown> | undefined) }),
+          avgOeePct: (options?: BridgeTypedMetricOptions<TckEquipmentWhereInput, TckEquipmentFieldName>) => tr().queryMetric("tck_equipment", "avg_oee_pct", { metricType: "DERIVED", ...(options as Record<string, unknown> | undefined) }),
         },
         actions: {
-          dispatchMaintenance: (input: OntologyActionInputMap["tck_equipment.dispatch_maintenance"], options?: { primaryKeyValue?: string; primaryKeyValues?: string[]; idempotencyKey?: string; purpose?: string; stage?: boolean }) =>
-            options?.stage ? tr().stageAction("tck_equipment", "dispatch_maintenance", { ...options, input }) : tr().runAction("tck_equipment", "dispatch_maintenance", { ...options, input }),
-          batchMarkStatus: (input: OntologyActionInputMap["tck_equipment.batch_mark_status"], options?: { primaryKeyValue?: string; primaryKeyValues?: string[]; idempotencyKey?: string; purpose?: string; stage?: boolean }) =>
-            options?.stage ? tr().stageAction("tck_equipment", "batch_mark_status", { ...options, input }) : tr().runAction("tck_equipment", "batch_mark_status", { ...options, input }),
+          dispatchMaintenance: makeBridgeActionHandle<OntologyActionInputMap["tck_equipment.dispatch_maintenance"]>(tr, "tck_equipment", "dispatch_maintenance"),
+          batchMarkStatus: makeBridgeActionHandle<OntologyActionInputMap["tck_equipment.batch_mark_status"]>(tr, "tck_equipment", "batch_mark_status"),
         },
         functions: {
           calcEquipmentRiskScore: {
@@ -116,21 +218,21 @@ export function createTypedBridgeClient(transport?: BridgeTransportLike) {
       },
       tckWorkOrder: {
         objectName: "tck_work_order" as const,
-        query: (options?: Record<string, unknown>) => tr().query<TckWorkOrder>("tck_work_order", options),
-        aggregate: <TRow = Record<string, unknown>>(options: Record<string, unknown>) => {
+        query: (options?: BridgeTypedQueryOptions<TckWorkOrderWhereInput, TckWorkOrderFieldName>) => tr().query<TckWorkOrder>("tck_work_order", options as Record<string, unknown> | undefined),
+        aggregate: <TRow = Record<string, unknown>>(options: BridgeTypedAggregateOptions<TckWorkOrderWhereInput, TckWorkOrderFieldName>) => {
           const t = tr();
           if (!t.aggregate) throw new Error('Current transport does not support aggregate');
-          return t.aggregate<TRow>("tck_work_order", options);
+          return t.aggregate<TRow>("tck_work_order", options as unknown as Record<string, unknown>);
         },
-        facets: (options: Record<string, unknown>) => {
+        facets: (options: BridgeTypedFacetOptions<TckWorkOrderWhereInput, TckWorkOrderFieldName>) => {
           const t = tr();
           if (!t.facets) throw new Error('Current transport does not support facets');
-          return t.facets("tck_work_order", options);
+          return t.facets("tck_work_order", options as unknown as Record<string, unknown>);
         },
-        traverse: (options: Record<string, unknown>) => {
+        traverse: (options: BridgeTypedTraverseOptions<string>) => {
           const t = tr();
           if (!t.traverse) throw new Error('Current transport does not support traverse');
-          return t.traverse("tck_work_order", options);
+          return t.traverse("tck_work_order", options as unknown as Record<string, unknown>);
         },
       },
     },
