@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from decimal import Decimal
@@ -8,7 +9,6 @@ import polars as pl
 from loambase_osdk import (
     AggregateSpec,
     BatchWriteItem,
-    FilterExpr,
     GeoPoint,
     GeoShape,
     LoambaseApiError,
@@ -16,15 +16,19 @@ from loambase_osdk import (
 )
 
 from generated_sdk import (
+    AsyncOntologyClient,
     CalcEquipmentRiskScoreInput,
     CalcEquipmentRiskScoreOutput,
+    CalcEquipmentRiskScoreParams,
     OntologyClient,
     TckEquipment,
     TckEquipmentBatchMarkStatusInput,
     TckEquipmentCreate,
     TckEquipmentDispatchMaintenanceInput,
+    TckEquipmentFields,
     TckEquipmentUpdate,
     TckWorkOrder,
+    TckWorkOrderFields,
     VALUE_TYPE_META,
 )
 
@@ -37,20 +41,25 @@ def main() -> None:
     tenant_id = os.environ.get("LOAMBASE_TENANT_ID", "tenant-1")
 
     # #region py-init-query
-    # 0. Service Principal OAuth2 TokenProvider + CLI-generated OntologyClient
+    # 0. Service Principal OAuth2 TokenProvider + OntologyClient.from_env() + verify_schema()
     sp_provider = ServicePrincipalTokenProvider(
         token_url=f"{base_url.rstrip('/')}/oauth/token",
         client_id=os.environ.get("LOAMBASE_CLIENT_ID", "python-analytics-job"),
         client_secret=os.environ.get("LOAMBASE_CLIENT_SECRET", "demo-secret"),
         tenant_id=tenant_id,
     )
-    client = OntologyClient(
-        base_url=base_url,
+    client = OntologyClient.from_env(
+        env={
+            "LOAMBASE_BASE_URL": base_url,
+            "LOAMBASE_WORKSPACE_ID": workspace_id,
+            "LOAMBASE_TENANT_ID": tenant_id,
+        },
         token_provider=sp_provider,
-        workspace_id=workspace_id,
-        tenant_id=tenant_id,
         analytics_url=base_url,
     )
+
+    sv = client.verify_schema()
+    assert sv.matched is True, f"Schema drift detected: {sv.message}"
 
     # Assert ALL 17 generated semantic ValueTypes (15 system + 2 custom)
     assert len(VALUE_TYPE_META) == 17, f"Expected 17 ValueTypes, got {len(VALUE_TYPE_META)}"
@@ -61,16 +70,12 @@ def main() -> None:
     assert VALUE_TYPE_META["sys.currency_usd"].unit == "$"
     assert VALUE_TYPE_META["sys.duration_min"].unit == "min"
 
-    # 1. Strongly-typed FilterExpr + order_by + PageResult/count/aggregate/traverse via generated client.tck_equipment
+    # 1. Typed Property Predicates with Python operators (&, ==, >=) + SortSpec (.desc())
     page = (
-        client.tck_equipment.filter(
-            FilterExpr.and_(
-                FilterExpr.eq(TckEquipment.Cols.status, "RUNNING"),
-                FilterExpr.gte(TckEquipment.Cols.oee_pct, 80),
-            )
-        )
-        .order_by(TckEquipment.Cols.oee_pct, "DESC")
-        .fetch_page(page=1, page_size=20)
+        client.tck_equipment
+        .filter((TckEquipmentFields.status == "RUNNING") & (TckEquipmentFields.oee_pct >= 80))
+        .order_by(TckEquipmentFields.oee_pct.desc())
+        .fetch_page(page=1, page_size=10)
     )
     assert page.total == 1 and len(page.records) == 1, f"Expected 1 RUNNING equipment, got {page.total}"
     eq = page.records[0]
@@ -138,17 +143,17 @@ def main() -> None:
     )
     assert sample_wo.severity == "HIGH"
 
-    # Extended FilterExpr operators: ilike, geo_bbox, ts_agg_compare
-    ilike_rows = client.tck_equipment.filter(FilterExpr.ilike(TckEquipment.Cols.equip_name, "%龙门%")).fetch()
+    # Extended Typed Field operators: ilike, geo_bbox, ts_agg_compare
+    ilike_rows = client.tck_equipment.filter(TckEquipmentFields.equip_name.ilike("%龙门%")).fetch()
     assert len(ilike_rows) == 1 and ilike_rows[0].equip_id == "EQ-001"
 
     geo_filter_rows = client.tck_equipment.filter(
-        FilterExpr.geo_bbox(TckEquipment.Cols.location_point, 114.30, 30.59, 114.31, 30.595)
+        TckEquipmentFields.location_point.geo_bbox(114.30, 30.59, 114.31, 30.595)
     ).fetch()
     assert len(geo_filter_rows) == 1 and geo_filter_rows[0].equip_id == "EQ-001"
 
     ts_filter_rows = client.tck_equipment.filter(
-        FilterExpr.ts_agg_compare(TckEquipment.Cols.spindle_temp_ts, "MAX", "GTE", 50.0)
+        TckEquipmentFields.spindle_temp_ts.ts_agg_compare("MAX", "GTE", 50.0)
     ).fetch()
     assert len(ts_filter_rows) == 1 and ts_filter_rows[0].equip_id == "EQ-001"
     # #endregion py-init-query
@@ -175,12 +180,14 @@ def main() -> None:
     # #endregion py-timeseries-geo
 
     # #region py-function-primitives
-    # 4. Strongly-typed Hosted Function (sync + async) + Built-in Analytics Primitive + ValueTypes & Unit Conversions
-    risk_out = client.functions.calc_equipment_risk_score(
-        CalcEquipmentRiskScoreInput(equipId="EQ-001", windowHours=24)
-    )
+    # 4. Functions on Objects (instance + ObjectSet) + Async Function + Built-in Analytics Primitive + ValueTypes
+    risk_out = eq.calc_equipment_risk_score(CalcEquipmentRiskScoreParams(windowHours=24))
     assert isinstance(risk_out, CalcEquipmentRiskScoreOutput)
     assert risk_out.level == "HIGH" and (risk_out.riskScore or 0.0) >= 0.8
+
+    repo_risk = client.tck_equipment.calc_equipment_risk_score("EQ-001", windowHours=24)
+    assert isinstance(repo_risk, CalcEquipmentRiskScoreOutput)
+    assert repo_risk.level == "HIGH" and (repo_risk.riskScore or 0.0) >= 0.8
 
     async_job = client.functions.calc_equipment_risk_score(
         CalcEquipmentRiskScoreInput(equipId="EQ-002", windowHours=24),
@@ -211,6 +218,51 @@ def main() -> None:
     converted_sec = client.convert_unit("sys.duration_min", "sys.duration_sec", 90.0)
     assert abs(converted_sec.converted_value - 5400.0) < 1e-6
     # #endregion py-function-primitives
+
+    # #region py-dx-async-searcharound
+    # 4b. Lazy streaming pagination (iter_records), collection-level search_around, verify_schema & AsyncOntologyClient
+    streamed_items = list(client.tck_equipment.iter_records(page_size=1))
+    assert len(streamed_items) == 2, f"Expected 2 streamed items, got {len(streamed_items)}"
+
+    high_orders = (
+        client.tck_equipment
+        .filter(TckEquipmentFields.status == "RUNNING")
+        .search_around_equipment_work_orders()
+        .filter(TckWorkOrderFields.severity == "HIGH")
+        .fetch()
+    )
+    assert len(high_orders) == 1 and high_orders[0].wo_id == "WO-1001"
+
+    schema_check = client.verify_schema()
+    assert schema_check.matched is True
+
+    async def run_async_dx_demo() -> dict[str, object]:
+        async with AsyncOntologyClient(
+            base_url=base_url,
+            token=os.environ.get("LOAMBASE_TOKEN", "tck-admin-token"),
+            workspace_id=workspace_id,
+            tenant_id=tenant_id,
+        ) as aclient:
+            apage = await aclient.tck_equipment.fetch_page(page=1, page_size=10)
+            assert apage.total == 2
+            arisk = await aclient.tck_equipment.calc_equipment_risk_score("EQ-001", windowHours=24)
+            assert arisk.level == "HIGH" and (arisk.riskScore or 0.0) >= 0.8
+            async_ids: list[str] = []
+            async for item in aclient.tck_equipment.iter_records(page_size=1):
+                if item.equip_id:
+                    async_ids.append(item.equip_id)
+            assert len(async_ids) == 2
+            asv = await aclient.verify_schema()
+            assert asv.matched is True
+            return {
+                "asyncTotal": apage.total,
+                "asyncRiskLevel": arisk.level,
+                "asyncStreamed": len(async_ids),
+                "asyncSchemaMatched": asv.matched,
+            }
+
+    async_summary = asyncio.run(run_async_dx_demo())
+    # #endregion py-dx-async-searcharound
 
     # #region py-write-crud-batch
     # 5. Direct Governed CRUD, Sparse Patch (exclude_unset), Batch Write, Link/Unlink & Write Guards
@@ -453,6 +505,11 @@ def main() -> None:
                 "tsPoints": len(ts.series[0].points),
                 "geoTotal": geo.total,
                 "riskLevel": risk_out.level,
+                "repoRiskLevel": repo_risk.level,
+                "streamedCount": len(streamed_items),
+                "searchAroundWoId": high_orders[0].wo_id,
+                "schemaMatched": schema_check.matched,
+                "asyncClientDemo": async_summary,
                 "asyncFunctionStatus": async_run.status,
                 "primitiveStatus": prim_res.get("status"),
                 "convertedMeters": converted_m.converted_value,

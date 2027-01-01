@@ -3,8 +3,27 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any, ClassVar, Dict, List, Literal, Optional, Union
-from pydantic import BaseModel, ConfigDict, Field
-from loambase_osdk import GeoPoint, GeoShape
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+from loambase_osdk import (
+    _DictCompatModel,
+    ActionResult,
+    ArrayField,
+    BooleanField,
+    DateField,
+    DecimalField,
+    EnumField,
+    FilterExpr,
+    GeoPoint,
+    GeoPointField,
+    GeoShape,
+    GeoShapeField,
+    MediaField,
+    NumberField,
+    PageResult,
+    StringField,
+    StructField,
+    TimeSeriesField,
+)
 from .value_types import (
     MfgTorqueNm,
     MfgWorkOrderSeverity,
@@ -23,8 +42,65 @@ from .value_types import (
     SysPpm,
     SysUrl,
 )
+from .action_inputs import (
+    TckEquipmentDispatchMaintenanceInput,
+)
+from .function_models import (
+    CalcEquipmentRiskScoreOutput,
+    CalcEquipmentRiskScoreParams,
+)
 
-class TckEquipment(BaseModel):
+def _merge_fn_payload(params: Any, kwargs: Dict[str, Any]) -> Any:
+    if params is None:
+        return kwargs or None
+    if not kwargs:
+        return params
+    base = (
+        params.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if isinstance(params, BaseModel)
+        else dict(params)
+    )
+    base.update(kwargs)
+    return base
+
+
+class TckEquipmentFields:
+    """Typed property predicate & sort descriptors for tck_equipment."""
+
+    equip_id: ClassVar[StringField] = StringField("equip_id")
+    equip_name: ClassVar[StringField] = StringField("equip_name")
+    status: ClassVar[EnumField[Literal["RUNNING", "IDLE", "FAULT"]]] = EnumField("status")
+    health_grade: ClassVar[StringField] = StringField("health_grade")
+    notes_rich: ClassVar[StringField] = StringField("notes_rich")
+    line_no: ClassVar[NumberField] = NumberField("line_no")
+    cycle_count: ClassVar[NumberField] = NumberField("cycle_count")
+    oee_pct: ClassVar[NumberField] = NumberField("oee_pct")
+    defect_rate_ppm: ClassVar[NumberField] = NumberField("defect_rate_ppm")
+    cycle_time_sec: ClassVar[NumberField] = NumberField("cycle_time_sec")
+    spindle_length_mm: ClassVar[NumberField] = NumberField("spindle_length_mm")
+    machine_mass_kg: ClassVar[NumberField] = NumberField("machine_mass_kg")
+    install_lat: ClassVar[NumberField] = NumberField("install_lat")
+    install_lon: ClassVar[NumberField] = NumberField("install_lon")
+    spindle_torque_nm: ClassVar[NumberField] = NumberField("spindle_torque_nm")
+    unit_cost_cny: ClassVar[DecimalField] = DecimalField("unit_cost_cny")
+    import_price_usd: ClassVar[DecimalField] = DecimalField("import_price_usd")
+    is_critical: ClassVar[BooleanField] = BooleanField("is_critical")
+    commissioned_date: ClassVar[DateField] = DateField("commissioned_date")
+    last_heartbeat_at: ClassVar[DateField] = DateField("last_heartbeat_at")
+    tags: ClassVar[ArrayField] = ArrayField("tags")
+    spec_payload: ClassVar[StructField] = StructField("spec_payload")
+    location_point: ClassVar[GeoPointField] = GeoPointField("location_point")
+    safety_zone: ClassVar[GeoShapeField] = GeoShapeField("safety_zone")
+    manual_doc: ClassVar[MediaField] = MediaField("manual_doc")
+    inspection_photos: ClassVar[MediaField] = MediaField("inspection_photos")
+    spindle_temp_ts: ClassVar[TimeSeriesField] = TimeSeriesField("spindle_temp_ts")
+    owner_phone: ClassVar[StringField] = StringField("owner_phone")
+    owner_email: ClassVar[StringField] = StringField("owner_email")
+    operator_id_card: ClassVar[StringField] = StringField("operator_id_card")
+    twin_portal_url: ClassVar[StringField] = StringField("twin_portal_url")
+
+
+class TckEquipment(_DictCompatModel):
     """产线设备台账 (tck_equipment) — 跨语言 OSDK 契约标准对象（覆盖全部 16 种物理类型、Enum/Derived、全部 15 种内置系统 ValueType 与自定义物理量纲 ValueType）"""
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
@@ -65,6 +141,7 @@ class TckEquipment(BaseModel):
 
     OBJECT_NAME: ClassVar[str] = "tck_equipment"
     PRIMARY_KEY: ClassVar[str] = "equip_id"
+    _client: Any = PrivateAttr(default=None)
 
     equip_id: Optional[str] = Field(default=None, description="设备编码")
     equip_name: Optional[str] = Field(default=None, description="设备名称")
@@ -99,6 +176,72 @@ class TckEquipment(BaseModel):
 
     # Time-Series Properties (query via client.tck_equipment.ts_<name> or .timeseries(...))
     TIME_SERIES_PROPERTIES: ClassVar[tuple[str, ...]] = ("spindle_temp_ts",)
+
+    def _require_client(self) -> Any:
+        if self._client is None:
+            raise RuntimeError(f"{type(self).__name__} is not bound to a LoambaseClient; fetch it through OntologyClient first.")
+        return self._client
+
+    def _require_primary_key(self) -> str:
+        pk_val = getattr(self, "equip_id", None)
+        if pk_val is None or str(pk_val) == "":
+            raise ValueError(f"{type(self).__name__} primary key {self.PRIMARY_KEY!r} is missing")
+        return str(pk_val)
+
+    def calc_equipment_risk_score(self, params: Union[CalcEquipmentRiskScoreParams, Dict[str, Any], None] = None, **kwargs: Any) -> CalcEquipmentRiskScoreOutput:
+        """Execute OBJECT-scoped function calc_equipment_risk_score on this instance: 计算设备综合风险分"""
+        payload = _merge_fn_payload(params, kwargs)
+        return self._require_client().execute_function_on_object(
+            self.OBJECT_NAME,
+            self._require_primary_key(),
+            "calc_equipment_risk_score",
+            payload,
+            response_model=CalcEquipmentRiskScoreOutput,
+        )
+
+    def equipment_work_orders(
+        self,
+        *,
+        target_filter: Optional[FilterExpr] = None,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None,
+    ) -> PageResult[TckWorkOrder]:
+        """Traverse link equipment_work_orders -> tck_work_order: 关联维保工单"""
+        return self._require_client().object_set(
+            self.OBJECT_NAME,
+            type(self),
+            primary_key_field=self.PRIMARY_KEY or None,
+        ).traverse(
+            "equipment_work_orders",
+            self._require_primary_key(),
+            target_model=TckWorkOrder,
+            target_filter=target_filter,
+            limit=limit,
+            offset=offset,
+        )
+
+    def dispatch_maintenance(
+        self,
+        input: Union[TckEquipmentDispatchMaintenanceInput, Dict[str, Any], None] = None,
+        *,
+        idempotency_key: Optional[str] = None,
+        purpose: Optional[str] = None,
+        scenario: Optional[str] = None,
+        decision_id: Optional[str] = None,
+        risk_level: Optional[str] = None,
+    ) -> ActionResult:
+        """Execute SINGLE_INSTANCE action on this instance: 派发设备维保单 (tck_equipment.dispatch_maintenance)"""
+        return self._require_client().actions.execute(
+            self.OBJECT_NAME,
+            "dispatch_maintenance",
+            input,
+            primary_key_value=self._require_primary_key(),
+            idempotency_key=idempotency_key,
+            purpose=purpose,
+            scenario=scenario,
+            decision_id=decision_id,
+            risk_level=risk_level,
+        )
 
 
 class TckEquipmentCreate(BaseModel):
@@ -172,7 +315,18 @@ class TckEquipmentUpdate(BaseModel):
     twin_portal_url: Optional[SysUrl] = Field(default=None, description="数字孪生看板链接")
 
 
-class TckWorkOrder(BaseModel):
+class TckWorkOrderFields:
+    """Typed property predicate & sort descriptors for tck_work_order."""
+
+    wo_id: ClassVar[StringField] = StringField("wo_id")
+    equip_id: ClassVar[StringField] = StringField("equip_id")
+    severity: ClassVar[EnumField[Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]]] = EnumField("severity")
+    estimated_cost: ClassVar[DecimalField] = DecimalField("estimated_cost")
+    planned_duration_min: ClassVar[NumberField] = NumberField("planned_duration_min")
+    assignee_email: ClassVar[StringField] = StringField("assignee_email")
+
+
+class TckWorkOrder(_DictCompatModel):
     """维保工单 (tck_work_order) — 关联设备维保工单（覆盖 1:N 遍历、sys.duration_min 时长换算与自定义受控枚举 ValueType）"""
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
@@ -188,6 +342,7 @@ class TckWorkOrder(BaseModel):
 
     OBJECT_NAME: ClassVar[str] = "tck_work_order"
     PRIMARY_KEY: ClassVar[str] = "wo_id"
+    _client: Any = PrivateAttr(default=None)
 
     wo_id: Optional[str] = Field(default=None, description="工单号")
     equip_id: Optional[str] = Field(default=None, description="设备编码")
@@ -195,6 +350,17 @@ class TckWorkOrder(BaseModel):
     estimated_cost: Optional[SysCurrencyCny] = Field(default=None, description="预估费用 (CNY)")
     planned_duration_min: Optional[SysDurationMin] = Field(default=None, description="计划维保时长 (分钟)")
     assignee_email: Optional[SysEmail] = Field(default=None, description="工程师邮箱")
+
+    def _require_client(self) -> Any:
+        if self._client is None:
+            raise RuntimeError(f"{type(self).__name__} is not bound to a LoambaseClient; fetch it through OntologyClient first.")
+        return self._client
+
+    def _require_primary_key(self) -> str:
+        pk_val = getattr(self, "wo_id", None)
+        if pk_val is None or str(pk_val) == "":
+            raise ValueError(f"{type(self).__name__} primary key {self.PRIMARY_KEY!r} is missing")
+        return str(pk_val)
 
 
 class TckWorkOrderCreate(BaseModel):
@@ -222,4 +388,4 @@ class TckWorkOrderUpdate(BaseModel):
     assignee_email: Optional[SysEmail] = Field(default=None, description="工程师邮箱")
 
 
-__all__ = ["TckEquipment", "TckEquipmentCreate", "TckEquipmentUpdate", "TckWorkOrder", "TckWorkOrderCreate", "TckWorkOrderUpdate"]
+__all__ = ["TckEquipmentFields", "TckEquipment", "TckEquipmentCreate", "TckEquipmentUpdate", "TckWorkOrderFields", "TckWorkOrder", "TckWorkOrderCreate", "TckWorkOrderUpdate"]

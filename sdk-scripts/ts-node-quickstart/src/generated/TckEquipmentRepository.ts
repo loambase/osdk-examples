@@ -1,6 +1,9 @@
-import { RuntimeRepository, type RuntimeObject, RuntimeQuery, type OntologyClient, type ActionExecuteOptions, type ActionResult, type BatchDeleteOptions, type BatchWriteOptions, type BatchWriteResult, type DeleteOptions, type MetricEvaluationOptions, type MetricResult, type MutationOptions, type MutationResult, type PrimaryKey, type PageResult, type RuntimeCallOptions, type TimeSeriesQueryOptions, type TimeSeriesQueryResult } from "@loambase/osdk-runtime";
-import { type TckEquipment, type TckEquipmentCreateInput, type TckEquipmentUpdateInput, type TckEquipmentUpsertInput, TckEquipmentFields, TckEquipmentObject } from "./TckEquipment.js";
+import { RuntimeRepository, type RuntimeObject, RuntimeQuery, isFilterCondition, type OntologyClient, type ActionExecuteOptions, type ActionResult, type BatchDeleteOptions, type BatchWriteOptions, type BatchWriteResult, type DeleteOptions, type FilterCondition, type MetricEvaluationOptions, type MetricResult, type MutationOptions, type MutationResult, type PrimaryKey, type PageResult, type QueryOperator, type RuntimeCallOptions, type TimeSeriesQueryOptions, type TimeSeriesQueryResult, type FunctionRunHandle } from "@loambase/osdk-runtime";
+import { type TckEquipment, type TckEquipmentCreateInput, type TckEquipmentUpdateInput, type TckEquipmentUpsertInput, type TckEquipmentWhereFieldMap, type TckEquipmentWhereInput, TckEquipmentFields, TckEquipmentObject } from "./TckEquipment.js";
 import type { TckEquipmentBatchMarkStatusInput } from "./action-inputs.js";
+import type { CalcEquipmentRiskScoreParams, CalcEquipmentRiskScoreOutput } from "./function-types.js";
+import { type TckWorkOrder, TckWorkOrderObject } from "./TckWorkOrder.js";
+import { TckWorkOrderQuery } from "./TckWorkOrderRepository.js";
 
 /**
  * 产线设备台账 仓储 (tck_equipment)
@@ -139,12 +142,61 @@ export class TckEquipmentRepository extends RuntimeRepository<TckEquipment> {
     async querySpindleTempTs(options?: TimeSeriesQueryOptions): Promise<TimeSeriesQueryResult> {
         return this.client.timeseries.query(this.objectTypeName, "spindle_temp_ts", options);
     }
+
+    /**
+     * 计算设备综合风险分 (calc_equipment_risk_score)
+     * scope=OBJECT
+     */
+    async calcEquipmentRiskScore(primaryKey: PrimaryKey, params?: CalcEquipmentRiskScoreParams, options?: RuntimeCallOptions): Promise<CalcEquipmentRiskScoreOutput> {
+        const res = await this.client.functions.executeOnObject<CalcEquipmentRiskScoreOutput, CalcEquipmentRiskScoreParams>(
+          this.objectTypeName,
+          primaryKey,
+          "calc_equipment_risk_score",
+          params ?? ({} as CalcEquipmentRiskScoreParams),
+          options,
+        );
+        return res.result;
+    }
+
+    /**
+     * 异步执行：计算设备综合风险分 (calc_equipment_risk_score)
+     * scope=OBJECT
+     */
+    async calcEquipmentRiskScoreAsync(primaryKey: PrimaryKey, params?: CalcEquipmentRiskScoreParams, options?: RuntimeCallOptions): Promise<FunctionRunHandle> {
+        return this.client.functions.executeOnObjectAsync<CalcEquipmentRiskScoreParams>(
+          this.objectTypeName,
+          primaryKey,
+          "calc_equipment_risk_score",
+          params ?? ({} as CalcEquipmentRiskScoreParams),
+          options,
+        );
+    }
 }
 
-export class TckEquipmentQuery extends RuntimeQuery<TckEquipment> {
+export class TckEquipmentQuery extends RuntimeQuery<TckEquipment, TckEquipmentWhereFieldMap> {
     constructor(client: OntologyClient, objectTypeName: string, wrap: (obj: RuntimeObject<TckEquipment>) => TckEquipmentObject) {
-        super(client, objectTypeName);
+        super(client, objectTypeName, TckEquipmentFields);
         (this as any).wrap = wrap;
+    }
+
+    where(where: TckEquipmentWhereInput): this;
+    where(condition: FilterCondition): this;
+    where<K extends Extract<keyof TckEquipment, string>>(field: K, operator: QueryOperator, value?: TckEquipment[K] | ReadonlyArray<TckEquipment[K]> | unknown): this;
+    where(field: string, operator: QueryOperator, value?: unknown): this;
+    where(fieldOrWhere: string | FilterCondition | TckEquipmentWhereInput, operator?: QueryOperator, value?: unknown): this {
+        if (typeof fieldOrWhere === 'string') {
+          return super.where(fieldOrWhere, operator!, value);
+        }
+
+        if (isFilterCondition(fieldOrWhere)) {
+          return super.where(fieldOrWhere);
+        }
+
+        return super.where(fieldOrWhere);
+    }
+
+    clone(): TckEquipmentQuery {
+        return new TckEquipmentQuery(this.client, this.objectTypeName, (this as any).wrap).copyStateFrom(this);
     }
 
     async execute(): Promise<PageResult<TckEquipmentObject>> {
@@ -153,12 +205,32 @@ export class TckEquipmentQuery extends RuntimeQuery<TckEquipment> {
     }
 
     async first(): Promise<TckEquipmentObject | undefined> {
-        const page = await this.limit(1).execute();
+        const page = await this.clone().limit(1).execute();
         return page.data[0];
     }
 
     async toArray(): Promise<TckEquipmentObject[]> {
         const page = await this.execute();
         return page.data;
+    }
+
+    async *iterate(pageSize: number = 200): AsyncIterable<TckEquipmentObject> {
+        for await (const obj of super.iterate(pageSize)) {
+          yield (this as any).wrap(obj);
+        }
+    }
+
+    /** 沿关系 关联维保工单 (equipment_work_orders) 关联搜索 tck_work_order */
+    async searchAroundEquipmentWorkOrders(): Promise<TckWorkOrderQuery> {
+        const targetBase = await this.searchAround<TckWorkOrder>(
+          "equipment_work_orders",
+          "tck_work_order",
+          "wo_id",
+        );
+        return new TckWorkOrderQuery(
+          this.client,
+          "tck_work_order",
+          (obj) => new TckWorkOrderObject(this.client, obj.objectTypeName, obj.primaryKey, obj.properties),
+        ).copyStateFrom(targetBase);
     }
 }

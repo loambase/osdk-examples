@@ -4,6 +4,10 @@ package com.loambase.examples.generated.models;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.loambase.examples.generated.enums.TckWorkOrderSeverity;
+import com.loambase.osdk.runtime.query.field.DecimalProperty;
+import com.loambase.osdk.runtime.query.field.EnumProperty;
+import com.loambase.osdk.runtime.query.field.NumberProperty;
+import com.loambase.osdk.runtime.query.field.StringProperty;
 import java.math.BigDecimal;
 
 /**
@@ -28,4 +32,11 @@ public record TckWorkOrder(
     public static final String FIELD_ESTIMATED_COST = "estimated_cost";
     public static final String FIELD_PLANNED_DURATION_MIN = "planned_duration_min";
     public static final String FIELD_ASSIGNEE_EMAIL = "assignee_email";
+
+    public static final StringProperty WO_ID = StringProperty.of("wo_id");
+    public static final StringProperty EQUIP_ID = StringProperty.of("equip_id");
+    public static final EnumProperty<TckWorkOrderSeverity> SEVERITY = EnumProperty.of("severity", TckWorkOrderSeverity::getKey);
+    public static final DecimalProperty ESTIMATED_COST = DecimalProperty.of("estimated_cost");
+    public static final NumberProperty<Double> PLANNED_DURATION_MIN = NumberProperty.of("planned_duration_min");
+    public static final StringProperty ASSIGNEE_EMAIL = StringProperty.of("assignee_email");
 }

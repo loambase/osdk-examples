@@ -15,6 +15,14 @@ class CalcEquipmentRiskScoreInput(BaseModel):
     windowHours: Optional[int] = Field(default=None, description="windowHours")
 
 
+class CalcEquipmentRiskScoreParams(BaseModel):
+    """Parameters for OBJECT-scoped function calc_equipment_risk_score on tck_equipment (omits primary key param 'equipId')"""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    windowHours: Optional[int] = Field(default=None, description="windowHours")
+
+
 class CalcEquipmentRiskScoreOutput(_DictCompatModel):
     """Typed output model for function calc_equipment_risk_score (计算设备综合风险分)"""
 
@@ -33,4 +41,4 @@ class SimulateLineRebalanceInput(BaseModel):
     maxOvertimeHours: Optional[float] = Field(default=4, description="maxOvertimeHours")
 
 
-__all__ = ["CalcEquipmentRiskScoreInput", "CalcEquipmentRiskScoreOutput", "SimulateLineRebalanceInput"]
+__all__ = ["CalcEquipmentRiskScoreInput", "CalcEquipmentRiskScoreParams", "CalcEquipmentRiskScoreOutput", "SimulateLineRebalanceInput"]

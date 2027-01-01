@@ -1,6 +1,7 @@
-import { RuntimeObject, RuntimeLinkNavigator, type OntologyClient, type ActionExecuteOptions, type ActionResult, type MetricEvaluationOptions, type MetricResult, type PrimaryKey } from "@loambase/osdk-runtime";
+import { RuntimeObject, RuntimeLinkNavigator, type OntologyClient, type ActionExecuteOptions, type ActionResult, type MetricEvaluationOptions, type MetricResult, type PrimaryKey, type WhereClause, type ArrayFilterOps, type BooleanFilterOps, type DateFilterOps, type DecimalFilterOps, type EnumFilterOps, type GeoPointFilterOps, type GeoShapeFilterOps, type MediaFilterOps, type NumberFilterOps, type StringFilterOps, type StructFilterOps, type TimeSeriesFilterOps, type RuntimeCallOptions } from "@loambase/osdk-runtime";
 import type { SysPercent0100, SysPpm, SysDurationSec, SysLengthMm, SysMassKg, SysGeoLat, SysGeoLon, MfgTorqueNm, SysCurrencyCny, SysCurrencyUsd, SysTemperatureC, SysPhoneCn, SysEmail, SysCnIdCard, SysUrl } from "./value-types.js";
 import type { TckEquipmentDispatchMaintenanceInput } from "./action-inputs.js";
+import type { CalcEquipmentRiskScoreParams, CalcEquipmentRiskScoreOutput } from "./function-types.js";
 import { type TckWorkOrder, TckWorkOrderObject } from "./TckWorkOrder.js";
 
 /**
@@ -366,6 +367,44 @@ export const TckEquipmentStatusLabels: Record<NonNullable<TckEquipment["status"]
   "FAULT": "故障停机",
 };
 
+/** 产线设备台账 强类型过滤字段映射（按物理类型锁定合法操作符） */
+export interface TckEquipmentWhereFieldMap {
+    equipId?: StringFilterOps;
+    equipName?: StringFilterOps;
+    status?: EnumFilterOps<"RUNNING" | "IDLE" | "FAULT">;
+    healthGrade?: StringFilterOps;
+    notesRich?: StringFilterOps;
+    lineNo?: NumberFilterOps;
+    cycleCount?: NumberFilterOps;
+    oeePct?: NumberFilterOps;
+    defectRatePpm?: NumberFilterOps;
+    cycleTimeSec?: NumberFilterOps;
+    spindleLengthMm?: NumberFilterOps;
+    machineMassKg?: NumberFilterOps;
+    installLat?: NumberFilterOps;
+    installLon?: NumberFilterOps;
+    spindleTorqueNm?: NumberFilterOps;
+    unitCostCny?: DecimalFilterOps;
+    importPriceUsd?: DecimalFilterOps;
+    isCritical?: BooleanFilterOps;
+    commissionedDate?: DateFilterOps;
+    lastHeartbeatAt?: DateFilterOps;
+    tags?: ArrayFilterOps;
+    specPayload?: StructFilterOps;
+    locationPoint?: GeoPointFilterOps;
+    safetyZone?: GeoShapeFilterOps;
+    manualDoc?: MediaFilterOps;
+    inspectionPhotos?: MediaFilterOps;
+    spindleTempTs?: TimeSeriesFilterOps;
+    ownerPhone?: StringFilterOps;
+    ownerEmail?: StringFilterOps;
+    operatorIdCard?: StringFilterOps;
+    twinPortalUrl?: StringFilterOps;
+}
+
+/** 产线设备台账 强类型 $where 过滤条件（支持 $and / $or / $not 组合） */
+export type TckEquipmentWhereInput = WhereClause<TckEquipmentWhereFieldMap>;
+
 /**
  * 产线设备台账 实例对象 (tck_equipment)
  * 跨语言 OSDK 契约标准对象（覆盖全部 16 种物理类型、Enum/Derived、全部 15 种内置系统 ValueType 与自定义物理量纲 ValueType）
@@ -564,6 +603,21 @@ export class TckEquipmentObject extends RuntimeObject<TckEquipment> {
      */
     async avgOeePct(options?: Omit<MetricEvaluationOptions, 'objectTypeName'>): Promise<MetricResult> {
         return this.client.metric.evaluate("avg_oee_pct", { ...options, objectTypeName: this.objectTypeName });
+    }
+
+    /**
+     * 计算设备综合风险分 (calc_equipment_risk_score)
+     * scope=OBJECT
+     */
+    async calcEquipmentRiskScore(params?: CalcEquipmentRiskScoreParams, options?: RuntimeCallOptions): Promise<CalcEquipmentRiskScoreOutput> {
+        const res = await this.client.functions.executeOnObject<CalcEquipmentRiskScoreOutput, CalcEquipmentRiskScoreParams>(
+          this.objectTypeName,
+          this.primaryKey,
+          "calc_equipment_risk_score",
+          params ?? ({} as CalcEquipmentRiskScoreParams),
+          options,
+        );
+        return res.result;
     }
 
     /**

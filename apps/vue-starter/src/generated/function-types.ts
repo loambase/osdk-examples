@@ -5,6 +5,11 @@ export interface CalcEquipmentRiskScoreInput {
     windowHours?: number;
 }
 
+/** Object-scoped params for 计算设备综合风险分 (calc_equipment_risk_score), omitting bound primary key `equipId` */
+export interface CalcEquipmentRiskScoreParams {
+    windowHours?: number;
+}
+
 /** Output payload for 计算设备综合风险分 (calc_equipment_risk_score) */
 export interface CalcEquipmentRiskScoreOutput {
     riskScore?: number;

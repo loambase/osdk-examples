@@ -9,8 +9,8 @@ import {
   TckEquipmentStatusLabels,
   TckWorkOrderSeverityLabels,
   VALUE_TYPE_META,
-  type CalcEquipmentRiskScoreInput,
   type CalcEquipmentRiskScoreOutput,
+  type CalcEquipmentRiskScoreParams,
   type TckEquipmentBatchMarkStatusInput,
   type TckEquipmentCreateInput,
   type TckEquipmentDispatchMaintenanceInput,
@@ -26,7 +26,7 @@ const tenantId = process.env.LOAMBASE_TENANT_ID || 'tenant-1';
 
 async function main(): Promise<void> {
   // #region ts-init-query
-  // 0. Service Principal OAuth2 client_credentials provider + generated OntologySdk initialization
+  // 0. Service Principal OAuth2 client_credentials provider + OntologySdk.fromEnv() + verifySchema()
   const tokenProvider = createServicePrincipalTokenProvider({
     tokenUrl: `${baseUrl}/oauth/token`,
     clientId: process.env.LOAMBASE_CLIENT_ID || 'ts-node-service',
@@ -34,12 +34,15 @@ async function main(): Promise<void> {
     tenantId,
   });
 
-  const sdk = new OntologySdk({
+  const sdk = OntologySdk.fromEnv({
     baseUrl,
     authToken: tokenProvider,
     workspaceId,
     tenantId,
   });
+
+  const sv = await sdk.verifySchema();
+  assert.equal(sv.matches, true, `Schema drift detected: expected=${sv.expectedFingerprint} live=${sv.liveFingerprint}`);
 
   // Verify ALL 17 semantic ValueTypes in generated VALUE_TYPE_META (15 system + 2 custom)
   assert.equal(Object.keys(VALUE_TYPE_META).length, 17);
@@ -49,11 +52,13 @@ async function main(): Promise<void> {
   assert.equal(VALUE_TYPE_META['sys.currency_cny']?.unitSymbol, '¥');
   assert.equal(VALUE_TYPE_META['sys.currency_usd']?.unitSymbol, '$');
 
-  // 1. Strongly-typed filtered & sorted query via generated sdk.tckEquipment repository
+  // 1. Palantir-style $where strongly-typed predicates & sorting via generated sdk.tckEquipment
   const page = await sdk.tckEquipment
     .query()
-    .where(TckEquipmentFields.status, 'eq', 'RUNNING')
-    .where(TckEquipmentFields.oeePct, 'gte', 80)
+    .where({
+      status: { $eq: 'RUNNING' },
+      oeePct: { $gte: 80 },
+    })
     .orderBy(TckEquipmentFields.oeePct, 'desc')
     .limit(10)
     .execute();
@@ -96,10 +101,10 @@ async function main(): Promise<void> {
   assert.equal(equip.operatorIdCard, '420106199001011234');
   assert.equal(equip.twinPortalUrl, 'https://twin.example.com/equip/EQ-001');
 
-  // Extended string filter operator: ilike
+  // Extended string filter operator via typed $where: $ilike
   const ilikePage = await sdk.tckEquipment
     .query()
-    .where(TckEquipmentFields.equipName, 'ilike', '%龙门%')
+    .where({ equipName: { $ilike: '%龙门%' } })
     .execute();
   assert.equal(ilikePage.total, 1);
   assert.equal(ilikePage.data[0]?.equipId, 'EQ-001');
@@ -123,17 +128,17 @@ async function main(): Promise<void> {
   // #endregion ts-traverse-metric
 
   // #region ts-timeseries-geo
-  // 4. Extended spatial & time-series filter operators (geoBbox + tsAggCompare) + Time-Series curve
+  // 4. Extended spatial & time-series $where predicates ($geoBbox + $tsAggCompare) + Time-Series curve
   const geoFiltered = await sdk.tckEquipment
     .query()
-    .where(TckEquipmentFields.locationPoint, 'geoBbox', [114.3, 30.59, 114.31, 30.595])
+    .where({ locationPoint: { $geoBbox: [114.3, 30.59, 114.31, 30.595] } })
     .execute();
   assert.equal(geoFiltered.total, 1);
   assert.equal(geoFiltered.data[0]?.equipId, 'EQ-001');
 
   const tsFiltered = await sdk.tckEquipment
     .query()
-    .where(TckEquipmentFields.spindleTempTs, 'tsAggCompare', { agg: 'MAX', op: 'GTE', threshold: 50 })
+    .where({ spindleTempTs: { $tsAggCompare: { agg: 'MAX', op: 'GTE', threshold: 50 } } })
     .execute();
   assert.equal(tsFiltered.total, 1);
   assert.equal(tsFiltered.data[0]?.equipId, 'EQ-001');
@@ -146,22 +151,44 @@ async function main(): Promise<void> {
   // #endregion ts-timeseries-geo
 
   // #region ts-function-dmn
-  // 5. Strongly-typed Hosted Function execution & Decision Model (DMN) guardrail evaluation
-  const riskInput: CalcEquipmentRiskScoreInput = { equipId: 'EQ-001', windowHours: 24 };
-  const fnRes = await sdk.functions.calcEquipmentRiskScore.execute(riskInput);
-  const fnEnvelope = fnRes.result as CalcEquipmentRiskScoreOutput & {
-    status?: string;
-    output?: CalcEquipmentRiskScoreOutput;
-  };
-  const riskOut: CalcEquipmentRiskScoreOutput = fnEnvelope.output ?? fnEnvelope;
+  // 5. Functions on Objects (instance & repository calls with auto-unwrapped output) + DMN guardrail
+  const riskParams: CalcEquipmentRiskScoreParams = { windowHours: 24 };
+  const riskOut: CalcEquipmentRiskScoreOutput = await equip.calcEquipmentRiskScore(riskParams);
   assert.equal(riskOut.level, 'HIGH');
   assert.ok((riskOut.riskScore ?? 0) >= 0.8);
+
+  const repoRisk = await sdk.tckEquipment.calcEquipmentRiskScore('EQ-001', { windowHours: 24 });
+  assert.equal(repoRisk.level, 'HIGH');
+  assert.ok((repoRisk.riskScore ?? 0) >= 0.8);
 
   const dmnRes = await sdk.decision.evaluate<{ verdict?: string }>('equip_overheat_guard', {
     input: { spindleTempC: 82.0 },
   });
   assert.equal(dmnRes.verdict, 'BLOCK');
   // #endregion ts-function-dmn
+
+  // #region ts-dx-stream-searcharound
+  // 5b. Lazy streaming pagination (iterate), collection-level searchAround & live schema drift verification
+  const streamedIds: string[] = [];
+  for await (const item of sdk.tckEquipment.query().iterate(1)) {
+    streamedIds.push(item.equipId);
+  }
+  assert.equal(streamedIds.length, 2, 'Expected iterate(1) to lazily visit all 2 baseline equipment records');
+
+  const highOrdersPage = await (
+    await sdk.tckEquipment
+      .query()
+      .where({ status: { $eq: 'RUNNING' } })
+      .searchAroundEquipmentWorkOrders()
+  )
+    .where({ severity: { $eq: 'HIGH' } })
+    .execute();
+  assert.equal(highOrdersPage.total, 1);
+  assert.equal(highOrdersPage.data[0]?.woId, 'WO-1001');
+
+  const schemaCheck = await sdk.verifySchema();
+  assert.equal(schemaCheck.matches, true, 'Expected live schema fingerprint to match generated SDK');
+  // #endregion ts-dx-stream-searcharound
 
   // #region ts-write-crud-batch
   // 6. Direct Governed CRUD, Sparse Update, Upsert, Atomic & Partial Batch Write, Link/Unlink & Write Guards
@@ -459,6 +486,10 @@ async function main(): Promise<void> {
       avgOeePct: metric.value,
       tsPoints: ts.series?.[0]?.points?.length ?? 0,
       riskLevel: riskOut.level,
+      repoRiskLevel: repoRisk.level,
+      streamedCount: streamedIds.length,
+      searchAroundWoId: highOrdersPage.data[0]?.woId,
+      schemaMatched: schemaCheck.matches,
       dmnVerdict: dmnRes.verdict,
       crudPreservedName: updatedW1.equipName,
       partialBatchSummary: { succeeded: partialBatch.succeededCount, failed: partialBatch.failedCount },

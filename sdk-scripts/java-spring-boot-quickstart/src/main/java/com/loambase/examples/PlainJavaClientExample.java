@@ -4,17 +4,19 @@ import com.loambase.examples.EquipmentService.AssetStatusAgg;
 import com.loambase.examples.generated.OntologyClient;
 import com.loambase.examples.generated.actions.TckEquipmentDispatchMaintenanceInput;
 import com.loambase.examples.generated.enums.TckEquipmentStatus;
+import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreOutput;
+import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreParams;
 import com.loambase.examples.generated.models.TckEquipment;
 import com.loambase.examples.generated.models.TckEquipmentCreateInput;
 import com.loambase.examples.generated.models.TckEquipmentPatch;
 import com.loambase.osdk.runtime.LoambaseClient;
+import com.loambase.osdk.runtime.SchemaVerificationResult;
 import com.loambase.osdk.runtime.action.ActionResult;
 import com.loambase.osdk.runtime.error.LoambaseException;
 import com.loambase.osdk.runtime.metric.MetricResult;
 import com.loambase.osdk.runtime.query.AggregateSpec;
 import com.loambase.osdk.runtime.query.FilterExpr;
 import com.loambase.osdk.runtime.query.PageResult;
-import com.loambase.osdk.runtime.query.SortSpec;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -40,13 +42,20 @@ public final class PlainJavaClientExample {
                 .tenantId(tenantId)
                 .build());
 
+        SchemaVerificationResult sv = adminOntology.verifySchema();
+
         PageResult<TckEquipment> page = adminOntology.tckEquipment().query()
                 .where(FilterExpr.and(
-                        FilterExpr.eq(TckEquipment.FIELD_STATUS, TckEquipmentStatus.RUNNING.getKey()),
-                        FilterExpr.gte(TckEquipment.FIELD_OEE_PCT, 80)))
-                .orderBy(SortSpec.desc(TckEquipment.FIELD_OEE_PCT))
+                        TckEquipment.STATUS.eq(TckEquipmentStatus.RUNNING),
+                        TckEquipment.OEE_PCT.gte(80.0)))
+                .orderBy(TckEquipment.OEE_PCT.desc())
                 .limit(10)
                 .fetchPage();
+
+        CalcEquipmentRiskScoreOutput refRisk = page.getRecords().isEmpty()
+                ? null
+                : adminOntology.tckEquipment().of(page.getRecords().get(0))
+                        .calcEquipmentRiskScore(new CalcEquipmentRiskScoreParams(24));
 
         PageResult<AssetStatusAgg> agg = adminOntology.tckEquipment().query()
                 .aggregate(
@@ -95,6 +104,8 @@ public final class PlainJavaClientExample {
         // #endregion java-security-cls
 
         Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("schemaMatched", sv.isMatched());
+        summary.put("refRiskLevel", refRisk == null ? null : refRisk.level());
         summary.put("queryTotal", page.getTotal());
         summary.put("aggregateGroups", agg.getRecords().size());
         summary.put("avgOeePct", metric.getDoubleValue());

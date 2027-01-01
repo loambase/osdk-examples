@@ -6,17 +6,21 @@ import com.loambase.examples.generated.OntologyClient;
 import com.loambase.examples.generated.actions.TckEquipmentBatchMarkStatusInput;
 import com.loambase.examples.generated.actions.TckEquipmentDispatchMaintenanceInput;
 import com.loambase.examples.generated.enums.TckEquipmentStatus;
-import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreInput;
+import com.loambase.examples.generated.enums.TckWorkOrderSeverity;
 import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreOutput;
+import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreParams;
 import com.loambase.examples.generated.models.TckEquipment;
 import com.loambase.examples.generated.models.TckEquipmentCreateInput;
 import com.loambase.examples.generated.models.TckEquipmentPatch;
 import com.loambase.examples.generated.models.TckWorkOrder;
+import com.loambase.examples.generated.repositories.TckEquipmentRef;
 import com.loambase.osdk.runtime.LoambaseClient;
+import com.loambase.osdk.runtime.SchemaVerificationResult;
 import com.loambase.osdk.runtime.action.ActionResult;
 import com.loambase.osdk.runtime.action.ActionStagePlanItem;
 import com.loambase.osdk.runtime.action.ActionStagePlanRequest;
 import com.loambase.osdk.runtime.action.ActionStagePlanResult;
+import com.loambase.osdk.runtime.error.LoambaseException;
 import com.loambase.osdk.runtime.metric.MetricResult;
 import com.loambase.osdk.runtime.mutation.BatchWriteItem;
 import com.loambase.osdk.runtime.mutation.BatchWriteMode;
@@ -25,11 +29,17 @@ import com.loambase.osdk.runtime.mutation.BatchWriteResult;
 import com.loambase.osdk.runtime.query.AggregateSpec;
 import com.loambase.osdk.runtime.query.FilterExpr;
 import com.loambase.osdk.runtime.query.PageResult;
-import com.loambase.osdk.runtime.query.SortSpec;
+import com.loambase.osdk.runtime.remote.LoambaseFunction;
+import com.loambase.osdk.runtime.remote.RemoteFunctionContext;
+import com.loambase.osdk.runtime.remote.RemoteFunctionDispatcher;
+import com.loambase.osdk.runtime.remote.RemoteFunctionVerifier;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesQuery;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesResult;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -49,6 +59,15 @@ public class EquipmentService {
             @JsonProperty("total_asset_value") BigDecimal totalAssetValue,
             @JsonProperty("equip_count") Long equipCount) {}
 
+    public static final class RemoteRiskScoringHandler {
+        @LoambaseFunction(apiName = "calc_equipment_risk_score")
+        public CalcEquipmentRiskScoreOutput score(CalcEquipmentRiskScoreParams params, RemoteFunctionContext ctx) {
+            int hours = (params != null && params.windowHours() != null) ? params.windowHours() : 24;
+            double score = hours >= 24 ? 0.91 : 0.45;
+            return new CalcEquipmentRiskScoreOutput(score, "HIGH");
+        }
+    }
+
     private final OntologyClient ontology;
 
     public EquipmentService(LoambaseClient client) {
@@ -59,9 +78,9 @@ public class EquipmentService {
     public PageResult<TckEquipment> listRunningHighOee() {
         return ontology.tckEquipment().query()
                 .where(FilterExpr.and(
-                        FilterExpr.eq(TckEquipment.FIELD_STATUS, TckEquipmentStatus.RUNNING.getKey()),
-                        FilterExpr.gte(TckEquipment.FIELD_OEE_PCT, 80)))
-                .orderBy(SortSpec.desc(TckEquipment.FIELD_OEE_PCT))
+                        TckEquipment.STATUS.eq(TckEquipmentStatus.RUNNING),
+                        TckEquipment.OEE_PCT.gte(80.0)))
+                .orderBy(TckEquipment.OEE_PCT.desc())
                 .limit(20)
                 .fetchPage();
     }
@@ -69,9 +88,9 @@ public class EquipmentService {
     public PageResult<TckEquipment> listByExtendedFilters() {
         return ontology.tckEquipment().query()
                 .where(FilterExpr.and(
-                        FilterExpr.ilike(TckEquipment.FIELD_EQUIP_NAME, "%龙门%"),
-                        FilterExpr.geoBbox(TckEquipment.FIELD_LOCATION_POINT, 114.30, 30.59, 114.31, 30.595),
-                        FilterExpr.tsAggCompare(TckEquipment.FIELD_SPINDLE_TEMP_TS, "MAX", "GTE", 50.0)))
+                        TckEquipment.EQUIP_NAME.ilike("%龙门%"),
+                        TckEquipment.LOCATION_POINT.geoBbox(114.30, 30.59, 114.31, 30.595),
+                        TckEquipment.SPINDLE_TEMP_TS.tsAggCompare("MAX", "GTE", 50.0)))
                 .limit(10)
                 .fetchPage();
     }
@@ -79,7 +98,7 @@ public class EquipmentService {
 
     // #region java-traverse-agg
     public PageResult<TckWorkOrder> traverseWorkOrders(String equipId) {
-        return ontology.tckEquipment().traverseEquipmentWorkOrders(equipId);
+        return ontology.tckEquipment().ref(equipId).traverseEquipmentWorkOrders();
     }
 
     public PageResult<AssetStatusAgg> aggregateAssetValueByStatus() {
@@ -97,14 +116,61 @@ public class EquipmentService {
 
     // #region java-timeseries-function
     public TimeSeriesResult querySpindleTemperature(String equipId) {
-        return ontology.tckEquipment().querySpindleTempTs(
-                TimeSeriesQuery.builder().primaryKeys(equipId).maxPoints(500).build());
+        TckEquipmentRef eq = ontology.tckEquipment().ref(equipId);
+        return eq.querySpindleTempTs(TimeSeriesQuery.builder().maxPoints(500).build());
     }
 
     public CalcEquipmentRiskScoreOutput computeRiskScore(String equipId) {
-        return ontology.callCalcEquipmentRiskScoreTyped(new CalcEquipmentRiskScoreInput(equipId, 24));
+        TckEquipmentRef eq = ontology.tckEquipment().ref(equipId);
+        return eq.calcEquipmentRiskScore(new CalcEquipmentRiskScoreParams(24));
     }
     // #endregion java-timeseries-function
+
+    // #region java-dx-ref-stream-remote
+    public Map<String, Object> verifyDxStreamSearchAroundSchemaAndRemote() {
+        List<TckEquipment> streamed = ontology.tckEquipment().query().stream(1).toList();
+
+        PageResult<TckWorkOrder> highOrders = ontology.tckEquipment()
+                .searchAroundEquipmentWorkOrders(
+                        ontology.tckEquipment().query().where(TckEquipment.STATUS.eq(TckEquipmentStatus.RUNNING)))
+                .where(TckWorkOrder.SEVERITY.eq(TckWorkOrderSeverity.HIGH))
+                .fetchPage();
+
+        SchemaVerificationResult sv = ontology.verifySchema();
+
+        Clock fixedClock = Clock.fixed(Instant.ofEpochSecond(1735689600L), ZoneOffset.UTC);
+        RemoteFunctionVerifier verifier = new RemoteFunctionVerifier("boot3-hmac-secret", 300L, fixedClock);
+        RemoteFunctionDispatcher dispatcher = RemoteFunctionDispatcher.builder()
+                .verifier(verifier)
+                .build()
+                .registerBean(new RemoteRiskScoringHandler());
+
+        String reqBody = "{\"input\":{\"windowHours\":24},\"objectName\":\"tck_equipment\",\"primaryKey\":\"EQ-001\"}";
+        String ts = "1735689600";
+        Map<String, String> validHeaders = new LinkedHashMap<>();
+        validHeaders.put(RemoteFunctionVerifier.HEADER_TIMESTAMP, ts);
+        validHeaders.put(RemoteFunctionVerifier.HEADER_SIGNATURE, verifier.sign(ts, reqBody));
+        String dispatchJson = dispatcher.dispatch("calc_equipment_risk_score", validHeaders, reqBody);
+
+        Map<String, String> badHeaders = new LinkedHashMap<>(validHeaders);
+        badHeaders.put(RemoteFunctionVerifier.HEADER_SIGNATURE, "sha256=0000");
+        int badSigStatus = 0;
+        try {
+            dispatcher.dispatch("calc_equipment_risk_score", badHeaders, reqBody);
+        } catch (LoambaseException ex) {
+            badSigStatus = ex.getStatusCode();
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("streamedCount", streamed.size());
+        out.put("searchAroundTotal", highOrders.getTotal());
+        out.put("searchAroundWoId", highOrders.getRecords().isEmpty() ? null : highOrders.getRecords().get(0).woId());
+        out.put("schemaMatched", sv.isMatched());
+        out.put("remoteDispatchJson", dispatchJson);
+        out.put("remoteBadSigStatus", badSigStatus);
+        return out;
+    }
+    // #endregion java-dx-ref-stream-remote
 
     // #region java-write-crud-batch
     public Map<String, Object> runGovernedWriteLifecycle(String prefix) {

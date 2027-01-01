@@ -421,7 +421,10 @@
     {
       "apiName": "calc_equipment_risk_score",
       "displayName": "计算设备综合风险分",
-      "scopeType": "GLOBAL",
+      "scopeType": "OBJECT",
+      "targetObjectName": "tck_equipment",
+      "primaryKeyParamName": "equipId",
+      "executionMode": "HOSTED",
       "runtimeLanguage": "python",
       "kind": "GENERAL",
       "inputSchemaJson": {
@@ -444,6 +447,7 @@
       "apiName": "simulate_line_rebalance",
       "displayName": "产线产能均衡反事实仿真",
       "scopeType": "GLOBAL",
+      "executionMode": "HOSTED",
       "runtimeLanguage": "python",
       "kind": "SIMULATION_OPERATOR",
       "inputSchemaJson": {

@@ -50,22 +50,15 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		return nil, fmt.Errorf("eventId and primaryKey are required")
 	}
 
-	// 1. Strongly-typed equipment context fetch + spindle temperature curve via CLI-generated OntologyClient
-	page, err := w.ontology.TckEquipment().
-		PrimaryKey(evt.PrimaryKey).
-		Limit(1).
-		FetchPage(ctx)
+	// 1. Strongly-typed equipment Ref handle + spindle temperature curve via CLI-generated TckEquipmentRepository
+	eqRef := w.ontology.TckEquipment().Ref(evt.PrimaryKey)
+	equip, err := eqRef.Get(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("fetch equipment context: %w", err)
+		return nil, fmt.Errorf("fetch equipment context %q: %w", evt.PrimaryKey, err)
 	}
-	if len(page.Records) == 0 {
-		return nil, fmt.Errorf("equipment %q not found", evt.PrimaryKey)
-	}
-	equip := page.Records[0]
 
-	tsRes, err := w.ontology.QueryTckEquipmentSpindleTempTs(ctx, osdk.TimeSeriesQueryRequest{
-		PrimaryKeys: []string{evt.PrimaryKey},
-		MaxPoints:   200,
+	tsRes, err := eqRef.QuerySpindleTempTs(ctx, osdk.TimeSeriesQueryRequest{
+		MaxPoints: 200,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("query timeseries: %w", err)
@@ -81,9 +74,8 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		}
 	}
 
-	// 2. Strongly-typed Hosted Function invocation via CLI-generated Functions() accessor
-	fnRes, err := w.ontology.Functions().CalcEquipmentRiskScoreTyped(ctx, ontology.CalcEquipmentRiskScoreInput{
-		EquipID:     evt.PrimaryKey,
+	// 2. Object-scoped Function invocation directly on eqRef (no manual primary key plumbing)
+	fnRes, err := eqRef.CalcEquipmentRiskScore(ctx, ontology.CalcEquipmentRiskScoreParams{
 		WindowHours: 24,
 	})
 	if err != nil {
@@ -106,11 +98,10 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		RiskLevel:    fnRes.Output.Level,
 	}
 
-	// 3. When risk exceeds threshold, dispatch idempotent maintenance Action via CLI-generated TckEquipmentActions()
+	// 3. When risk exceeds threshold, dispatch idempotent maintenance Action directly on eqRef
 	if fnRes.Output.RiskScore >= threshold {
-		actRes, err := w.ontology.TckEquipmentActions().DispatchMaintenanceExecute(
+		actRes, err := eqRef.DispatchMaintenanceExecute(
 			ctx,
-			evt.PrimaryKey,
 			ontology.TckEquipmentDispatchMaintenanceInput{
 				Priority:       "HIGH",
 				Reason:         fmt.Sprintf("Automated webhook trigger=%s riskScore=%.2f", evt.Trigger, fnRes.Output.RiskScore),

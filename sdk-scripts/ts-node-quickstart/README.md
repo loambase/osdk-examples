@@ -1,12 +1,12 @@
 # TypeScript Node.js Quickstart (`sdk-scripts/ts-node-quickstart`)
 
-> End-to-end server-side TypeScript quickstart using CLI-generated `OntologySdk`: Direct CRUD, Governed Batch Write, Link/Unlink, ActionPlan 2PC, Media upload/unbind, DMN & CLS.
+> End-to-end server-side TypeScript quickstart using CLI-generated `OntologySdk`: `fromEnv()`, `verifySchema()`, Palantir `$where` predicates, Functions on Objects, lazy `iterate()`, `searchAround`, Direct CRUD, Batch Write, ActionPlan 2PC & CLS.
 
 ## Quick Spec
 
 | Dimension | Details |
 | :--- | :--- |
-| **Covers** | OAuth2 SP TokenProvider · 16 PropertyTypes & 17 ValueTypes · Extended Filters (27 ops) · Direct CRUD & Sparse Update · Governed Batch Write · Link/Unlink · Action & ActionPlan 2PC · Media Upload/Unbind · Function & DMN · CLS & 403 |
+| **Covers** | OAuth2 SP & fromEnv() · verifySchema() · 16 PropertyTypes & 17 ValueTypes · Palantir $where Predicates (27 ops) · Functions on Objects (Instance & Repository) · Lazy iterate() & searchAround · Direct CRUD & Sparse Update · Governed Batch Write · Link/Unlink · Action & ActionPlan 2PC · Media Upload/Unbind · DMN · CLS & 403 |
 | **SDK Package** | `@loambase/osdk-runtime@^0.2.0` (Node 20+ / TS 5.7) |
 | **CLI Generated Dir** | `src/generated/` (`--lang typescript --target http --agents-md`) |
 | **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_CLIENT_ID`, `LOAMBASE_CLIENT_SECRET`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
@@ -22,6 +22,6 @@ pnpm typecheck && LOAMBASE_BASE_URL=http://127.0.0.1:18080 LOAMBASE_TOKEN=tck-ad
 
 ## File Index & Schema Contract
 
-- [`src/generated/`](./src/generated/index.ts) — CLI-generated `OntologySdk`, `TckEquipmentCreateInput`/`UpdateInput`/`UpsertInput`, `TckEquipmentObject`, `VALUE_TYPE_META` & `AGENTS.md`
-- [`src/index.ts`](./src/index.ts) — End-to-end typed query, Direct CRUD, atomic & partial batch write, Link/Unlink, multi-instance Action, ActionPlan 2PC, Media upload/unbind & CLS
+- [`src/generated/`](./src/generated/index.ts) — CLI-generated `OntologySdk`, `$where` typed maps, `TckEquipmentObject`, `CalcEquipmentRiskScoreParams`, `VALUE_TYPE_META` & `AGENTS.md`
+- [`src/index.ts`](./src/index.ts) — End-to-end `fromEnv()`, `verifySchema()`, `$where` queries, instance Functions on Objects, `iterate()`, `searchAround`, CRUD/batch write, ActionPlan 2PC, Media upload/unbind & CLS
 - **Schema & 27-Operator Contract**: [`schema/README.md`](../../schema/README.md)

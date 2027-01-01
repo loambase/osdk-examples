@@ -10,6 +10,9 @@ import (
 	osdk "github.com/loambase/loambase-osdk-go"
 )
 
+// SchemaFingerprint is the canonical 12-char SHA-256 fingerprint of this Ontology schema.
+const SchemaFingerprint = "65326b0211dc"
+
 // DefaultWorkspaceID is the workspace ID baked into this generated SDK.
 const DefaultWorkspaceID = "ws_tck_standard"
 
@@ -30,6 +33,22 @@ func NewOntologyClient(cfg osdk.Config) (*OntologyClient, error) {
 	return &OntologyClient{raw: raw}, nil
 }
 
+// NewOntologyClientFromEnv creates a typed OntologyClient from standard LOAMBASE_* environment variables.
+func NewOntologyClientFromEnv(opts ...func(*osdk.Config)) (*OntologyClient, error) {
+	mergedOpts := make([]func(*osdk.Config), 0, len(opts)+1)
+	mergedOpts = append(mergedOpts, func(cfg *osdk.Config) {
+		if cfg.WorkspaceID == "" {
+			cfg.WorkspaceID = DefaultWorkspaceID
+		}
+	})
+	mergedOpts = append(mergedOpts, opts...)
+	raw, err := osdk.NewClientFromEnv(mergedOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return &OntologyClient{raw: raw}, nil
+}
+
 // NewOntologyClientWithClient wraps an existing *osdk.Client.
 func NewOntologyClientWithClient(raw *osdk.Client) *OntologyClient {
 	return &OntologyClient{raw: raw}
@@ -40,42 +59,71 @@ func (c *OntologyClient) Raw() *osdk.Client {
 	return c.raw
 }
 
-// TckEquipment returns a typed ObjectSet for tck_equipment.
-func (c *OntologyClient) TckEquipment() *osdk.ObjectSet[TckEquipment] {
-	return osdk.NewObjectSet[TckEquipment](c.raw, "tck_equipment")
+// VerifySchema verifies that the live workspace Ontology schema matches SchemaFingerprint.
+func (c *OntologyClient) VerifySchema(ctx context.Context) (*osdk.SchemaVerificationResult, error) {
+	return c.raw.VerifySchema(ctx, SchemaFingerprint)
 }
 
-// CreateTckEquipment creates a new tck_equipment instance.
-func (c *OntologyClient) CreateTckEquipment(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
-	return c.TckEquipment().Create(ctx, input, opts...)
+// TckEquipment returns the object-scoped repository for tck_equipment (embedding *osdk.ObjectSet[TckEquipment]).
+func (c *OntologyClient) TckEquipment() *TckEquipmentRepository {
+	return &TckEquipmentRepository{
+		ObjectSet: osdk.NewObjectSet[TckEquipment](c.raw, "tck_equipment"),
+		raw:       c.raw,
+	}
 }
 
-// UpdateTckEquipment partially updates a tck_equipment instance by primary key.
-func (c *OntologyClient) UpdateTckEquipment(ctx context.Context, primaryKey string, patch *TckEquipmentPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
-	return c.TckEquipment().Update(ctx, primaryKey, patch, opts...)
+// TckEquipmentRepository consolidates queries, typed mutations, links, metrics, actions, time-series, and Ref handles for tck_equipment.
+type TckEquipmentRepository struct {
+	*osdk.ObjectSet[TckEquipment]
+	raw *osdk.Client
 }
 
-// UpsertTckEquipment creates or updates a tck_equipment instance.
-func (c *OntologyClient) UpsertTckEquipment(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
-	return c.TckEquipment().Upsert(ctx, input.PrimaryKeyValue(), input, opts...)
+// Query returns the underlying *osdk.ObjectSet[TckEquipment] for tck_equipment.
+func (r *TckEquipmentRepository) Query() *osdk.ObjectSet[TckEquipment] {
+	return r.ObjectSet
 }
 
-// DeleteTckEquipment deletes a tck_equipment instance by primary key.
-func (c *OntologyClient) DeleteTckEquipment(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
-	return c.TckEquipment().Delete(ctx, primaryKey, opts...)
+// Ref returns a primary-key-scoped handle for a single tck_equipment instance.
+func (r *TckEquipmentRepository) Ref(primaryKey string) *TckEquipmentRef {
+	return &TckEquipmentRef{repo: r, pk: primaryKey}
 }
 
-// BatchCreateTckEquipment creates multiple tck_equipment instances via governed batch write.
-func (c *OntologyClient) BatchCreateTckEquipment(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+// Of returns a primary-key-scoped handle derived from an existing TckEquipment record.
+func (r *TckEquipmentRepository) Of(item TckEquipment) *TckEquipmentRef {
+	return r.Ref(item.PrimaryKeyValue())
+}
+
+// Create inserts a new tck_equipment instance.
+func (r *TckEquipmentRepository) Create(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return r.ObjectSet.Create(ctx, input, opts...)
+}
+
+// Update partially updates a tck_equipment instance by primary key.
+func (r *TckEquipmentRepository) Update(ctx context.Context, primaryKey string, patch *TckEquipmentPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return r.ObjectSet.Update(ctx, primaryKey, patch, opts...)
+}
+
+// Upsert creates or updates a tck_equipment instance.
+func (r *TckEquipmentRepository) Upsert(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return r.ObjectSet.Upsert(ctx, input.PrimaryKeyValue(), input, opts...)
+}
+
+// Delete deletes a tck_equipment instance by primary key.
+func (r *TckEquipmentRepository) Delete(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return r.ObjectSet.Delete(ctx, primaryKey, opts...)
+}
+
+// BatchCreate creates multiple tck_equipment instances via governed batch write.
+func (r *TckEquipmentRepository) BatchCreate(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
 	payloads := make([]any, len(items))
 	for i, item := range items {
 		payloads[i] = item
 	}
-	return c.TckEquipment().BatchCreate(ctx, payloads, atomic, opts...)
+	return r.ObjectSet.BatchCreate(ctx, payloads, atomic, opts...)
 }
 
-// BatchUpsertTckEquipment upserts multiple tck_equipment instances via governed batch write.
-func (c *OntologyClient) BatchUpsertTckEquipment(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+// BatchUpsert upserts multiple tck_equipment instances via governed batch write.
+func (r *TckEquipmentRepository) BatchUpsert(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
 	batchItems := make([]osdk.BatchWriteItem, len(items))
 	for i, item := range items {
 		batchItems[i] = osdk.BatchWriteItem{
@@ -83,11 +131,11 @@ func (c *OntologyClient) BatchUpsertTckEquipment(ctx context.Context, items []Tc
 			Properties:      item,
 		}
 	}
-	return c.TckEquipment().BatchUpsert(ctx, batchItems, atomic, opts...)
+	return r.ObjectSet.BatchUpsert(ctx, batchItems, atomic, opts...)
 }
 
-// BatchUpdateTckEquipment partially updates multiple tck_equipment instances via governed batch write.
-func (c *OntologyClient) BatchUpdateTckEquipment(ctx context.Context, patches map[string]*TckEquipmentPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+// BatchUpdate partially updates multiple tck_equipment instances via governed batch write.
+func (r *TckEquipmentRepository) BatchUpdate(ctx context.Context, patches map[string]*TckEquipmentPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
 	keys := make([]string, 0, len(patches))
 	for pk := range patches {
 		keys = append(keys, pk)
@@ -100,37 +148,56 @@ func (c *OntologyClient) BatchUpdateTckEquipment(ctx context.Context, patches ma
 			Properties:      patches[pk],
 		})
 	}
-	return c.TckEquipment().BatchUpdate(ctx, batchItems, atomic, opts...)
+	return r.ObjectSet.BatchUpdate(ctx, batchItems, atomic, opts...)
 }
 
-// BatchDeleteTckEquipment deletes multiple tck_equipment instances by primary key via governed batch write.
-func (c *OntologyClient) BatchDeleteTckEquipment(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
-	return c.TckEquipment().BatchDelete(ctx, primaryKeys, atomic, opts...)
+// BatchDelete deletes multiple tck_equipment instances by primary key via governed batch write.
+func (r *TckEquipmentRepository) BatchDelete(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	return r.ObjectSet.BatchDelete(ctx, primaryKeys, atomic, opts...)
 }
 
-// TraverseTckEquipmentEquipmentWorkOrders traverses link equipment_work_orders -> tck_work_order.
-func (c *OntologyClient) TraverseTckEquipmentEquipmentWorkOrders(ctx context.Context, primaryKey string) (*osdk.PageResult[TckWorkOrder], error) {
-	return osdk.Traverse[TckWorkOrder](ctx, c.TckEquipment(), "equipment_work_orders", primaryKey)
+// Metrics returns typed Metric evaluators bound to tck_equipment.
+func (r *TckEquipmentRepository) Metrics() *TckEquipmentMetrics {
+	return &TckEquipmentMetrics{raw: r.raw}
 }
 
-// LinkTckEquipmentEquipmentWorkOrders links sourcePrimaryKey to targetPrimaryKey via link equipment_work_orders.
-func (c *OntologyClient) LinkTckEquipmentEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
-	return c.TckEquipment().Link(ctx, sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey)
+// Actions returns typed Action invokers bound to tck_equipment.
+func (r *TckEquipmentRepository) Actions() *TckEquipmentActions {
+	return &TckEquipmentActions{raw: r.raw}
 }
 
-// UnlinkTckEquipmentEquipmentWorkOrders removes link equipment_work_orders between sourcePrimaryKey and targetPrimaryKey.
-func (c *OntologyClient) UnlinkTckEquipmentEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
-	return c.TckEquipment().Unlink(ctx, sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey)
+// TraverseEquipmentWorkOrders traverses link equipment_work_orders -> tck_work_order.
+func (r *TckEquipmentRepository) TraverseEquipmentWorkOrders(ctx context.Context, primaryKey string) (*osdk.PageResult[TckWorkOrder], error) {
+	return osdk.Traverse[TckWorkOrder](ctx, r.ObjectSet, "equipment_work_orders", primaryKey)
 }
 
-// QueryTckEquipmentSpindleTempTs queries the spindle_temp_ts Time-Series Property on tck_equipment.
-func (c *OntologyClient) QueryTckEquipmentSpindleTempTs(ctx context.Context, req osdk.TimeSeriesQueryRequest) (*osdk.TimeSeriesResult, error) {
-	return c.raw.TimeSeries().Query(ctx, "tck_equipment", "spindle_temp_ts", req)
+// LinkEquipmentWorkOrders links sourcePrimaryKey to targetPrimaryKey via link equipment_work_orders.
+func (r *TckEquipmentRepository) LinkEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return r.ObjectSet.Link(ctx, sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey)
 }
 
-// TckEquipmentActions returns typed Action invokers bound to tck_equipment.
-func (c *OntologyClient) TckEquipmentActions() *TckEquipmentActions {
-	return &TckEquipmentActions{raw: c.raw}
+// UnlinkEquipmentWorkOrders removes link equipment_work_orders between sourcePrimaryKey and targetPrimaryKey.
+func (r *TckEquipmentRepository) UnlinkEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return r.ObjectSet.Unlink(ctx, sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey)
+}
+
+// SearchAroundEquipmentWorkOrders traverses link equipment_work_orders across matching tck_equipment records and returns a filtered *osdk.ObjectSet[TckWorkOrder].
+func (r *TckEquipmentRepository) SearchAroundEquipmentWorkOrders(ctx context.Context, filters ...osdk.FilterExpr) (*osdk.ObjectSet[TckWorkOrder], error) {
+	src := r.ObjectSet
+	if len(filters) > 0 {
+		src = src.Where(filters...)
+	}
+	return osdk.SearchAround[TckWorkOrder](ctx, src, "equipment_work_orders", "tck_work_order", "wo_id")
+}
+
+// SpindleTempTs queries the spindle_temp_ts Time-Series Property on tck_equipment.
+func (r *TckEquipmentRepository) SpindleTempTs(ctx context.Context, req osdk.TimeSeriesQueryRequest) (*osdk.TimeSeriesResult, error) {
+	return r.raw.TimeSeries().Query(ctx, "tck_equipment", "spindle_temp_ts", req)
+}
+
+// CalcEquipmentRiskScore executes OBJECT-scoped function calc_equipment_risk_score on a tck_equipment instance.
+func (r *TckEquipmentRepository) CalcEquipmentRiskScore(ctx context.Context, primaryKey string, params CalcEquipmentRiskScoreParams) (*osdk.TypedFunctionResult[CalcEquipmentRiskScoreOutput], error) {
+	return osdk.ExecuteFunctionOnObject[CalcEquipmentRiskScoreOutput](ctx, r.raw, "tck_equipment", primaryKey, "calc_equipment_risk_score", params)
 }
 
 // TckEquipmentActions provides typed 2PC Action wrappers for tck_equipment.
@@ -280,11 +347,6 @@ func (a *TckEquipmentActions) BatchMarkStatusExecute(ctx context.Context, primar
 	return a.raw.Actions().Execute(ctx, "tck_equipment", "batch_mark_status", req)
 }
 
-// TckEquipmentMetrics returns typed Metric evaluators bound to tck_equipment.
-func (c *OntologyClient) TckEquipmentMetrics() *TckEquipmentMetrics {
-	return &TckEquipmentMetrics{raw: c.raw}
-}
-
 // TckEquipmentMetrics evaluates published metrics on tck_equipment.
 type TckEquipmentMetrics struct {
 	raw *osdk.Client
@@ -300,42 +362,236 @@ func (m *TckEquipmentMetrics) AvgOeePct(ctx context.Context, opts *osdk.MetricQu
 	return m.raw.Metrics().EvaluateDerived(ctx, "tck_equipment", "avg_oee_pct", opts)
 }
 
-// TckWorkOrder returns a typed ObjectSet for tck_work_order.
-func (c *OntologyClient) TckWorkOrder() *osdk.ObjectSet[TckWorkOrder] {
-	return osdk.NewObjectSet[TckWorkOrder](c.raw, "tck_work_order")
+// TckEquipmentRef is a primary-key-scoped handle for a single tck_equipment instance.
+type TckEquipmentRef struct {
+	repo *TckEquipmentRepository
+	pk   string
 }
 
-// CreateTckWorkOrder creates a new tck_work_order instance.
-func (c *OntologyClient) CreateTckWorkOrder(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
-	return c.TckWorkOrder().Create(ctx, input, opts...)
+// PrimaryKey returns the primary key bound to this TckEquipmentRef.
+func (r *TckEquipmentRef) PrimaryKey() string {
+	return r.pk
 }
 
-// UpdateTckWorkOrder partially updates a tck_work_order instance by primary key.
-func (c *OntologyClient) UpdateTckWorkOrder(ctx context.Context, primaryKey string, patch *TckWorkOrderPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
-	return c.TckWorkOrder().Update(ctx, primaryKey, patch, opts...)
+// Get fetches this tck_equipment instance from the server.
+func (r *TckEquipmentRef) Get(ctx context.Context) (*TckEquipment, error) {
+	return r.repo.Get(ctx, r.pk)
 }
 
-// UpsertTckWorkOrder creates or updates a tck_work_order instance.
-func (c *OntologyClient) UpsertTckWorkOrder(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
-	return c.TckWorkOrder().Upsert(ctx, input.PrimaryKeyValue(), input, opts...)
+// Update partially updates this tck_equipment instance.
+func (r *TckEquipmentRef) Update(ctx context.Context, patch *TckEquipmentPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return r.repo.Update(ctx, r.pk, patch, opts...)
 }
 
-// DeleteTckWorkOrder deletes a tck_work_order instance by primary key.
-func (c *OntologyClient) DeleteTckWorkOrder(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
-	return c.TckWorkOrder().Delete(ctx, primaryKey, opts...)
+// Delete deletes this tck_equipment instance.
+func (r *TckEquipmentRef) Delete(ctx context.Context, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return r.repo.Delete(ctx, r.pk, opts...)
 }
 
-// BatchCreateTckWorkOrder creates multiple tck_work_order instances via governed batch write.
-func (c *OntologyClient) BatchCreateTckWorkOrder(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+// EquipmentWorkOrders traverses link equipment_work_orders from this tck_equipment instance.
+func (r *TckEquipmentRef) EquipmentWorkOrders(ctx context.Context) (*osdk.PageResult[TckWorkOrder], error) {
+	return r.repo.TraverseEquipmentWorkOrders(ctx, r.pk)
+}
+
+// LinkEquipmentWorkOrders links this tck_equipment instance to targetPrimaryKey via equipment_work_orders.
+func (r *TckEquipmentRef) LinkEquipmentWorkOrders(ctx context.Context, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return r.repo.LinkEquipmentWorkOrders(ctx, r.pk, targetPrimaryKey)
+}
+
+// UnlinkEquipmentWorkOrders unlinks this tck_equipment instance from targetPrimaryKey via equipment_work_orders.
+func (r *TckEquipmentRef) UnlinkEquipmentWorkOrders(ctx context.Context, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return r.repo.UnlinkEquipmentWorkOrders(ctx, r.pk, targetPrimaryKey)
+}
+
+// QuerySpindleTempTs queries the spindle_temp_ts Time-Series Property scoped to this tck_equipment instance.
+func (r *TckEquipmentRef) QuerySpindleTempTs(ctx context.Context, req osdk.TimeSeriesQueryRequest) (*osdk.TimeSeriesResult, error) {
+	req.PrimaryKeys = []string{r.pk}
+	return r.repo.SpindleTempTs(ctx, req)
+}
+
+// DispatchMaintenanceValidate validates action dispatch_maintenance on this tck_equipment instance.
+func (r *TckEquipmentRef) DispatchMaintenanceValidate(ctx context.Context, input TckEquipmentDispatchMaintenanceInput, opts ...osdk.ActionOption) (*osdk.ActionResult, error) {
+	return r.repo.Actions().DispatchMaintenanceValidate(ctx, r.pk, input, opts...)
+}
+
+// DispatchMaintenanceDryRun dry-runs action dispatch_maintenance on this tck_equipment instance.
+func (r *TckEquipmentRef) DispatchMaintenanceDryRun(ctx context.Context, input TckEquipmentDispatchMaintenanceInput, opts ...osdk.ActionOption) (*osdk.ActionResult, error) {
+	return r.repo.Actions().DispatchMaintenanceDryRun(ctx, r.pk, input, opts...)
+}
+
+// DispatchMaintenanceStage stages action dispatch_maintenance on this tck_equipment instance.
+func (r *TckEquipmentRef) DispatchMaintenanceStage(ctx context.Context, input TckEquipmentDispatchMaintenanceInput, opts ...osdk.ActionOption) (*osdk.ActionResult, error) {
+	return r.repo.Actions().DispatchMaintenanceStage(ctx, r.pk, input, opts...)
+}
+
+// DispatchMaintenanceExecute executes action dispatch_maintenance on this tck_equipment instance.
+func (r *TckEquipmentRef) DispatchMaintenanceExecute(ctx context.Context, input TckEquipmentDispatchMaintenanceInput, opts ...osdk.ActionOption) (*osdk.ActionResult, error) {
+	return r.repo.Actions().DispatchMaintenanceExecute(ctx, r.pk, input, opts...)
+}
+
+// CalcEquipmentRiskScore executes OBJECT-scoped function calc_equipment_risk_score on this tck_equipment instance.
+func (r *TckEquipmentRef) CalcEquipmentRiskScore(ctx context.Context, params CalcEquipmentRiskScoreParams) (*osdk.TypedFunctionResult[CalcEquipmentRiskScoreOutput], error) {
+	return r.repo.CalcEquipmentRiskScore(ctx, r.pk, params)
+}
+
+// CreateTckEquipment creates a new tck_equipment instance.
+//
+// Deprecated: Use client.TckEquipment().Create instead.
+func (c *OntologyClient) CreateTckEquipment(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Create(ctx, input, opts...)
+}
+
+// UpdateTckEquipment partially updates a tck_equipment instance by primary key.
+//
+// Deprecated: Use client.TckEquipment().Update instead.
+func (c *OntologyClient) UpdateTckEquipment(ctx context.Context, primaryKey string, patch *TckEquipmentPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Update(ctx, primaryKey, patch, opts...)
+}
+
+// UpsertTckEquipment creates or updates a tck_equipment instance.
+//
+// Deprecated: Use client.TckEquipment().Upsert instead.
+func (c *OntologyClient) UpsertTckEquipment(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Upsert(ctx, input, opts...)
+}
+
+// DeleteTckEquipment deletes a tck_equipment instance by primary key.
+//
+// Deprecated: Use client.TckEquipment().Delete instead.
+func (c *OntologyClient) DeleteTckEquipment(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Delete(ctx, primaryKey, opts...)
+}
+
+// BatchCreateTckEquipment creates multiple tck_equipment instances via governed batch write.
+//
+// Deprecated: Use client.TckEquipment().BatchCreate instead.
+func (c *OntologyClient) BatchCreateTckEquipment(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	return c.TckEquipment().BatchCreate(ctx, items, atomic, opts...)
+}
+
+// BatchUpsertTckEquipment upserts multiple tck_equipment instances via governed batch write.
+//
+// Deprecated: Use client.TckEquipment().BatchUpsert instead.
+func (c *OntologyClient) BatchUpsertTckEquipment(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	return c.TckEquipment().BatchUpsert(ctx, items, atomic, opts...)
+}
+
+// BatchUpdateTckEquipment partially updates multiple tck_equipment instances via governed batch write.
+//
+// Deprecated: Use client.TckEquipment().BatchUpdate instead.
+func (c *OntologyClient) BatchUpdateTckEquipment(ctx context.Context, patches map[string]*TckEquipmentPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	return c.TckEquipment().BatchUpdate(ctx, patches, atomic, opts...)
+}
+
+// BatchDeleteTckEquipment deletes multiple tck_equipment instances by primary key via governed batch write.
+//
+// Deprecated: Use client.TckEquipment().BatchDelete instead.
+func (c *OntologyClient) BatchDeleteTckEquipment(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	return c.TckEquipment().BatchDelete(ctx, primaryKeys, atomic, opts...)
+}
+
+// TraverseTckEquipmentEquipmentWorkOrders traverses link equipment_work_orders -> tck_work_order.
+//
+// Deprecated: Use client.TckEquipment().TraverseEquipmentWorkOrders instead.
+func (c *OntologyClient) TraverseTckEquipmentEquipmentWorkOrders(ctx context.Context, primaryKey string) (*osdk.PageResult[TckWorkOrder], error) {
+	return c.TckEquipment().TraverseEquipmentWorkOrders(ctx, primaryKey)
+}
+
+// LinkTckEquipmentEquipmentWorkOrders links sourcePrimaryKey to targetPrimaryKey via link equipment_work_orders.
+//
+// Deprecated: Use client.TckEquipment().LinkEquipmentWorkOrders instead.
+func (c *OntologyClient) LinkTckEquipmentEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return c.TckEquipment().LinkEquipmentWorkOrders(ctx, sourcePrimaryKey, targetPrimaryKey)
+}
+
+// UnlinkTckEquipmentEquipmentWorkOrders removes link equipment_work_orders between sourcePrimaryKey and targetPrimaryKey.
+//
+// Deprecated: Use client.TckEquipment().UnlinkEquipmentWorkOrders instead.
+func (c *OntologyClient) UnlinkTckEquipmentEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return c.TckEquipment().UnlinkEquipmentWorkOrders(ctx, sourcePrimaryKey, targetPrimaryKey)
+}
+
+// QueryTckEquipmentSpindleTempTs queries the spindle_temp_ts Time-Series Property on tck_equipment.
+//
+// Deprecated: Use client.TckEquipment().SpindleTempTs instead.
+func (c *OntologyClient) QueryTckEquipmentSpindleTempTs(ctx context.Context, req osdk.TimeSeriesQueryRequest) (*osdk.TimeSeriesResult, error) {
+	return c.TckEquipment().SpindleTempTs(ctx, req)
+}
+
+// TckEquipmentActions returns typed Action invokers bound to tck_equipment.
+//
+// Deprecated: Use client.TckEquipment().Actions() instead.
+func (c *OntologyClient) TckEquipmentActions() *TckEquipmentActions {
+	return c.TckEquipment().Actions()
+}
+
+// TckEquipmentMetrics returns typed Metric evaluators bound to tck_equipment.
+//
+// Deprecated: Use client.TckEquipment().Metrics() instead.
+func (c *OntologyClient) TckEquipmentMetrics() *TckEquipmentMetrics {
+	return c.TckEquipment().Metrics()
+}
+
+// TckWorkOrder returns the object-scoped repository for tck_work_order (embedding *osdk.ObjectSet[TckWorkOrder]).
+func (c *OntologyClient) TckWorkOrder() *TckWorkOrderRepository {
+	return &TckWorkOrderRepository{
+		ObjectSet: osdk.NewObjectSet[TckWorkOrder](c.raw, "tck_work_order"),
+		raw:       c.raw,
+	}
+}
+
+// TckWorkOrderRepository consolidates queries, typed mutations, links, metrics, actions, time-series, and Ref handles for tck_work_order.
+type TckWorkOrderRepository struct {
+	*osdk.ObjectSet[TckWorkOrder]
+	raw *osdk.Client
+}
+
+// Query returns the underlying *osdk.ObjectSet[TckWorkOrder] for tck_work_order.
+func (r *TckWorkOrderRepository) Query() *osdk.ObjectSet[TckWorkOrder] {
+	return r.ObjectSet
+}
+
+// Ref returns a primary-key-scoped handle for a single tck_work_order instance.
+func (r *TckWorkOrderRepository) Ref(primaryKey string) *TckWorkOrderRef {
+	return &TckWorkOrderRef{repo: r, pk: primaryKey}
+}
+
+// Of returns a primary-key-scoped handle derived from an existing TckWorkOrder record.
+func (r *TckWorkOrderRepository) Of(item TckWorkOrder) *TckWorkOrderRef {
+	return r.Ref(item.PrimaryKeyValue())
+}
+
+// Create inserts a new tck_work_order instance.
+func (r *TckWorkOrderRepository) Create(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return r.ObjectSet.Create(ctx, input, opts...)
+}
+
+// Update partially updates a tck_work_order instance by primary key.
+func (r *TckWorkOrderRepository) Update(ctx context.Context, primaryKey string, patch *TckWorkOrderPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return r.ObjectSet.Update(ctx, primaryKey, patch, opts...)
+}
+
+// Upsert creates or updates a tck_work_order instance.
+func (r *TckWorkOrderRepository) Upsert(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return r.ObjectSet.Upsert(ctx, input.PrimaryKeyValue(), input, opts...)
+}
+
+// Delete deletes a tck_work_order instance by primary key.
+func (r *TckWorkOrderRepository) Delete(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return r.ObjectSet.Delete(ctx, primaryKey, opts...)
+}
+
+// BatchCreate creates multiple tck_work_order instances via governed batch write.
+func (r *TckWorkOrderRepository) BatchCreate(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
 	payloads := make([]any, len(items))
 	for i, item := range items {
 		payloads[i] = item
 	}
-	return c.TckWorkOrder().BatchCreate(ctx, payloads, atomic, opts...)
+	return r.ObjectSet.BatchCreate(ctx, payloads, atomic, opts...)
 }
 
-// BatchUpsertTckWorkOrder upserts multiple tck_work_order instances via governed batch write.
-func (c *OntologyClient) BatchUpsertTckWorkOrder(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+// BatchUpsert upserts multiple tck_work_order instances via governed batch write.
+func (r *TckWorkOrderRepository) BatchUpsert(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
 	batchItems := make([]osdk.BatchWriteItem, len(items))
 	for i, item := range items {
 		batchItems[i] = osdk.BatchWriteItem{
@@ -343,11 +599,11 @@ func (c *OntologyClient) BatchUpsertTckWorkOrder(ctx context.Context, items []Tc
 			Properties:      item,
 		}
 	}
-	return c.TckWorkOrder().BatchUpsert(ctx, batchItems, atomic, opts...)
+	return r.ObjectSet.BatchUpsert(ctx, batchItems, atomic, opts...)
 }
 
-// BatchUpdateTckWorkOrder partially updates multiple tck_work_order instances via governed batch write.
-func (c *OntologyClient) BatchUpdateTckWorkOrder(ctx context.Context, patches map[string]*TckWorkOrderPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+// BatchUpdate partially updates multiple tck_work_order instances via governed batch write.
+func (r *TckWorkOrderRepository) BatchUpdate(ctx context.Context, patches map[string]*TckWorkOrderPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
 	keys := make([]string, 0, len(patches))
 	for pk := range patches {
 		keys = append(keys, pk)
@@ -360,10 +616,92 @@ func (c *OntologyClient) BatchUpdateTckWorkOrder(ctx context.Context, patches ma
 			Properties:      patches[pk],
 		})
 	}
-	return c.TckWorkOrder().BatchUpdate(ctx, batchItems, atomic, opts...)
+	return r.ObjectSet.BatchUpdate(ctx, batchItems, atomic, opts...)
+}
+
+// BatchDelete deletes multiple tck_work_order instances by primary key via governed batch write.
+func (r *TckWorkOrderRepository) BatchDelete(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	return r.ObjectSet.BatchDelete(ctx, primaryKeys, atomic, opts...)
+}
+
+// TckWorkOrderRef is a primary-key-scoped handle for a single tck_work_order instance.
+type TckWorkOrderRef struct {
+	repo *TckWorkOrderRepository
+	pk   string
+}
+
+// PrimaryKey returns the primary key bound to this TckWorkOrderRef.
+func (r *TckWorkOrderRef) PrimaryKey() string {
+	return r.pk
+}
+
+// Get fetches this tck_work_order instance from the server.
+func (r *TckWorkOrderRef) Get(ctx context.Context) (*TckWorkOrder, error) {
+	return r.repo.Get(ctx, r.pk)
+}
+
+// Update partially updates this tck_work_order instance.
+func (r *TckWorkOrderRef) Update(ctx context.Context, patch *TckWorkOrderPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return r.repo.Update(ctx, r.pk, patch, opts...)
+}
+
+// Delete deletes this tck_work_order instance.
+func (r *TckWorkOrderRef) Delete(ctx context.Context, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return r.repo.Delete(ctx, r.pk, opts...)
+}
+
+// CreateTckWorkOrder creates a new tck_work_order instance.
+//
+// Deprecated: Use client.TckWorkOrder().Create instead.
+func (c *OntologyClient) CreateTckWorkOrder(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Create(ctx, input, opts...)
+}
+
+// UpdateTckWorkOrder partially updates a tck_work_order instance by primary key.
+//
+// Deprecated: Use client.TckWorkOrder().Update instead.
+func (c *OntologyClient) UpdateTckWorkOrder(ctx context.Context, primaryKey string, patch *TckWorkOrderPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Update(ctx, primaryKey, patch, opts...)
+}
+
+// UpsertTckWorkOrder creates or updates a tck_work_order instance.
+//
+// Deprecated: Use client.TckWorkOrder().Upsert instead.
+func (c *OntologyClient) UpsertTckWorkOrder(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Upsert(ctx, input, opts...)
+}
+
+// DeleteTckWorkOrder deletes a tck_work_order instance by primary key.
+//
+// Deprecated: Use client.TckWorkOrder().Delete instead.
+func (c *OntologyClient) DeleteTckWorkOrder(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Delete(ctx, primaryKey, opts...)
+}
+
+// BatchCreateTckWorkOrder creates multiple tck_work_order instances via governed batch write.
+//
+// Deprecated: Use client.TckWorkOrder().BatchCreate instead.
+func (c *OntologyClient) BatchCreateTckWorkOrder(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().BatchCreate(ctx, items, atomic, opts...)
+}
+
+// BatchUpsertTckWorkOrder upserts multiple tck_work_order instances via governed batch write.
+//
+// Deprecated: Use client.TckWorkOrder().BatchUpsert instead.
+func (c *OntologyClient) BatchUpsertTckWorkOrder(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().BatchUpsert(ctx, items, atomic, opts...)
+}
+
+// BatchUpdateTckWorkOrder partially updates multiple tck_work_order instances via governed batch write.
+//
+// Deprecated: Use client.TckWorkOrder().BatchUpdate instead.
+func (c *OntologyClient) BatchUpdateTckWorkOrder(ctx context.Context, patches map[string]*TckWorkOrderPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().BatchUpdate(ctx, patches, atomic, opts...)
 }
 
 // BatchDeleteTckWorkOrder deletes multiple tck_work_order instances by primary key via governed batch write.
+//
+// Deprecated: Use client.TckWorkOrder().BatchDelete instead.
 func (c *OntologyClient) BatchDeleteTckWorkOrder(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
 	return c.TckWorkOrder().BatchDelete(ctx, primaryKeys, atomic, opts...)
 }
@@ -382,6 +720,11 @@ type OntologyFunctions struct {
 type CalcEquipmentRiskScoreInput struct {
 	EquipID     string `json:"equipId"`
 	WindowHours int64  `json:"windowHours,omitempty"`
+}
+
+// CalcEquipmentRiskScoreParams holds typed parameters for OBJECT-scoped function calc_equipment_risk_score (target primary key omitted).
+type CalcEquipmentRiskScoreParams struct {
+	WindowHours int64 `json:"windowHours,omitempty"`
 }
 
 // CalcEquipmentRiskScoreOutput holds the typed output payload for hosted function calc_equipment_risk_score.

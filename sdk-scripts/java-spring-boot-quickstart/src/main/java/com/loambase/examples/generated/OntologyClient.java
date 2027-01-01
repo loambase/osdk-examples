@@ -7,6 +7,7 @@ import com.loambase.examples.generated.functions.SimulateLineRebalanceInput;
 import com.loambase.examples.generated.repositories.TckEquipmentRepository;
 import com.loambase.examples.generated.repositories.TckWorkOrderRepository;
 import com.loambase.osdk.runtime.LoambaseClient;
+import com.loambase.osdk.runtime.SchemaVerificationResult;
 import com.loambase.osdk.runtime.action.ActionClient;
 import com.loambase.osdk.runtime.decision.DecisionClient;
 import com.loambase.osdk.runtime.function.FunctionClient;
@@ -22,6 +23,8 @@ import java.util.Map;
  * Typed facade over {@link LoambaseClient} exposing all generated ontology repositories and services.
  */
 public final class OntologyClient {
+
+    public static final String SCHEMA_FINGERPRINT = "65326b0211dc";
 
     private final LoambaseClient client;
     private final TckEquipmentRepository tckEquipmentRepo;
@@ -42,6 +45,18 @@ public final class OntologyClient {
                 .token(token)
                 .workspaceId(workspaceId)
                 .build());
+    }
+
+    public static OntologyClient fromEnv() {
+        return new OntologyClient(LoambaseClient.fromEnv());
+    }
+
+    public static OntologyClient fromEnv(Map<String, String> env) {
+        return new OntologyClient(LoambaseClient.fromEnv(env));
+    }
+
+    public SchemaVerificationResult verifySchema() {
+        return client.verifySchema(SCHEMA_FINGERPRINT);
     }
 
     public LoambaseClient rawClient() {

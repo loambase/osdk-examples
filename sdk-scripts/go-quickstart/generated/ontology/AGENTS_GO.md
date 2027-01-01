@@ -46,10 +46,14 @@ func main() {
 
 ## Strongly-Typed Runtime Helpers
 
-- **Write-Safe Direct CRUD & Batch Writes**: Generated `<Obj>CreateInput` and map-backed `<Obj>Patch` exclude derived/read-only/time-series fields and prevent Go zero-value overwrites. Use `client.Create<Obj>`, `client.Update<Obj>`, `client.Upsert<Obj>`, `client.Delete<Obj>`, `client.BatchCreate<Obj>`, `client.BatchUpsert<Obj>`, `client.BatchUpdate<Obj>`, `client.BatchDelete<Obj>`, and `client.Link<Obj><Link>` / `client.Unlink<Obj><Link>`.
-- **Typed Link Traversal**: Generated `client.Traverse<Obj><Link>(ctx, primaryKey)` returns `*osdk.PageResult[<Target>]` when the target object is in this ontology, powered by `osdk.Traverse[T](ctx, set, linkName, primaryKey)`.
-- **Typed Aggregations**: Use `osdk.Aggregate[Row](ctx, set, groupBy, aggs)` to decode grouped aggregate rows directly into a struct with `json.Number` precision.
-- **Typed Hosted Functions**: Use generated `client.Functions().<Fn>Typed(ctx, input)` or `osdk.ExecuteFunction[Out](ctx, client.Raw(), apiName, input)` to marshal typed inputs and decode outputs directly into `Out`.
+- **Zero-Boilerplate Env Init & Schema Drift Check**: Use `NewOntologyClientFromEnv()` and `client.VerifySchema(ctx)` against baked `SchemaFingerprint`.
+- **Typed Property Predicates & Sorts**: Use `<Obj>Fields.<Prop>.Eq(...)` / `.Gte(...)` / `.Desc()` with `.Where(...)` and `.OrderBySpec(...)` — zero string field typos or enum casts.
+- **Object-Scoped Repositories & `Ref` Handles**: Use `client.<Obj>()` for queries, `Get(ctx, pk)`, `Create`, `Update`, `Upsert`, `Delete`, `Batch*`, `Metrics()`, `Actions()`, `SearchAround*`, and `client.<Obj>().Ref(pk)` / `.Of(record)` for single-instance operations.
+- **Lazy Pagination & Collection-Level SearchAround**: Stream large datasets page-by-page with `.Iterate(ctx, pageSize)` (`PageIterator[T]`) or hop across links via `osdk.SearchAround[Target](ctx, set, ...)` / `client.<Obj>().SearchAround<Link>(ctx)`.
+- **Write-Safe Direct CRUD & Batch Writes**: Generated `<Obj>CreateInput` and map-backed `<Obj>Patch` exclude derived/read-only/time-series fields and prevent Go zero-value overwrites.
+- **Typed Link Traversal**: Generated `client.<Obj>().Traverse<Link>(ctx, primaryKey)` returns `*osdk.PageResult[<Target>]` when the target object is in this ontology, powered by `osdk.Traverse[T](ctx, src, linkName, primaryKey)`.
+- **Typed Aggregations**: Use `osdk.Aggregate[Row](ctx, client.<Obj>(), groupBy, aggs)` to decode grouped aggregate rows directly into a struct with `json.Number` precision.
+- **Typed Hosted, Object-Scoped & Remote Functions**: Use `client.Functions().<Fn>Typed(ctx, input)` (`osdk.ExecuteFunction[Out]`), `client.<Obj>().Ref(pk).<Fn>(ctx, params)` (`osdk.ExecuteFunctionOnObject[Out]`), and serve `REMOTE_HTTP` external functions with `osdk.NewFunctionHTTPHandler[In, Out](secret, fn)`.
 - **CLS Masking on Typed Structs**: Format potentially masked struct fields safely with `osdk.FormatMaskedField(record.Field, fieldName, page.MaskedProperties)`.
 - **Action Options & Result Decoding**: Pass trailing `osdk.WithIdempotencyKey(key)`, `osdk.WithPurpose(purpose)`, or `osdk.WithActor(id, actorType)` to any generated Action method, and decode `result_json` via `osdk.DecodeActionResult[Out](res)`.
 - **Metric & Time-Series Coercion**: Extract numeric values safely with `metricRes.Float64()`, `metricRes.Number()`, `osdk.DecodeMetricRows[Row](metricRes)`, and `point.Float64()` / `point.Number()`.

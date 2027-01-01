@@ -106,6 +106,13 @@ export function createTypedBridgeClient(transport?: BridgeTransportLike) {
           batchMarkStatus: (input: OntologyActionInputMap["tck_equipment.batch_mark_status"], options?: { primaryKeyValue?: string; primaryKeyValues?: string[]; idempotencyKey?: string; purpose?: string; stage?: boolean }) =>
             options?.stage ? tr().stageAction("tck_equipment", "batch_mark_status", { ...options, input }) : tr().runAction("tck_equipment", "batch_mark_status", { ...options, input }),
         },
+        functions: {
+          calcEquipmentRiskScore: {
+            apiName: "calc_equipment_risk_score" as const,
+            execute: (input: CalcEquipmentRiskScoreInput) => invokeBridgeFunction<CalcEquipmentRiskScoreOutput, CalcEquipmentRiskScoreInput>(tr(), "calc_equipment_risk_score", input),
+            executeAsync: (input: CalcEquipmentRiskScoreInput) => invokeBridgeFunctionAsync<CalcEquipmentRiskScoreInput>(tr(), "calc_equipment_risk_score", input),
+          },
+        },
       },
       tckWorkOrder: {
         objectName: "tck_work_order" as const,

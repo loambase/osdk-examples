@@ -1,5 +1,5 @@
-import { RuntimeRepository, type RuntimeObject, RuntimeQuery, type OntologyClient, type ActionExecuteOptions, type ActionResult, type BatchDeleteOptions, type BatchWriteOptions, type BatchWriteResult, type DeleteOptions, type MetricEvaluationOptions, type MetricResult, type MutationOptions, type MutationResult, type PrimaryKey, type PageResult, type RuntimeCallOptions } from "@loambase/osdk-runtime";
-import { type TckWorkOrder, type TckWorkOrderCreateInput, type TckWorkOrderUpdateInput, type TckWorkOrderUpsertInput, TckWorkOrderFields, TckWorkOrderObject } from "./TckWorkOrder.js";
+import { RuntimeRepository, type RuntimeObject, RuntimeQuery, isFilterCondition, type OntologyClient, type ActionExecuteOptions, type ActionResult, type BatchDeleteOptions, type BatchWriteOptions, type BatchWriteResult, type DeleteOptions, type FilterCondition, type MetricEvaluationOptions, type MetricResult, type MutationOptions, type MutationResult, type PrimaryKey, type PageResult, type QueryOperator, type RuntimeCallOptions } from "@loambase/osdk-runtime";
+import { type TckWorkOrder, type TckWorkOrderCreateInput, type TckWorkOrderUpdateInput, type TckWorkOrderUpsertInput, type TckWorkOrderWhereFieldMap, type TckWorkOrderWhereInput, TckWorkOrderFields, TckWorkOrderObject } from "./TckWorkOrder.js";
 
 /**
  * 维保工单 仓储 (tck_work_order)
@@ -71,10 +71,30 @@ export class TckWorkOrderRepository extends RuntimeRepository<TckWorkOrder> {
     }
 }
 
-export class TckWorkOrderQuery extends RuntimeQuery<TckWorkOrder> {
+export class TckWorkOrderQuery extends RuntimeQuery<TckWorkOrder, TckWorkOrderWhereFieldMap> {
     constructor(client: OntologyClient, objectTypeName: string, wrap: (obj: RuntimeObject<TckWorkOrder>) => TckWorkOrderObject) {
-        super(client, objectTypeName);
+        super(client, objectTypeName, TckWorkOrderFields);
         (this as any).wrap = wrap;
+    }
+
+    where(where: TckWorkOrderWhereInput): this;
+    where(condition: FilterCondition): this;
+    where<K extends Extract<keyof TckWorkOrder, string>>(field: K, operator: QueryOperator, value?: TckWorkOrder[K] | ReadonlyArray<TckWorkOrder[K]> | unknown): this;
+    where(field: string, operator: QueryOperator, value?: unknown): this;
+    where(fieldOrWhere: string | FilterCondition | TckWorkOrderWhereInput, operator?: QueryOperator, value?: unknown): this {
+        if (typeof fieldOrWhere === 'string') {
+          return super.where(fieldOrWhere, operator!, value);
+        }
+
+        if (isFilterCondition(fieldOrWhere)) {
+          return super.where(fieldOrWhere);
+        }
+
+        return super.where(fieldOrWhere);
+    }
+
+    clone(): TckWorkOrderQuery {
+        return new TckWorkOrderQuery(this.client, this.objectTypeName, (this as any).wrap).copyStateFrom(this);
     }
 
     async execute(): Promise<PageResult<TckWorkOrderObject>> {
@@ -83,12 +103,18 @@ export class TckWorkOrderQuery extends RuntimeQuery<TckWorkOrder> {
     }
 
     async first(): Promise<TckWorkOrderObject | undefined> {
-        const page = await this.limit(1).execute();
+        const page = await this.clone().limit(1).execute();
         return page.data[0];
     }
 
     async toArray(): Promise<TckWorkOrderObject[]> {
         const page = await this.execute();
         return page.data;
+    }
+
+    async *iterate(pageSize: number = 200): AsyncIterable<TckWorkOrderObject> {
+        for await (const obj of super.iterate(pageSize)) {
+          yield (this as any).wrap(obj);
+        }
     }
 }

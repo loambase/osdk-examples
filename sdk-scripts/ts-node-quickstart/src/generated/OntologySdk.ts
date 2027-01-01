@@ -1,7 +1,10 @@
-import { OntologyClient, type OntologyClientConfig, RuntimeFunctionClient, type FunctionAsyncWaitOptions, type FunctionRunHandle, type RuntimeCallOptions } from "@loambase/osdk-runtime";
+import { OntologyClient, type OntologyClientConfig, type RuntimeCallOptions, type SchemaVerificationResult, RuntimeFunctionClient, type FunctionAsyncWaitOptions, type FunctionRunHandle } from "@loambase/osdk-runtime";
 import { TckEquipmentRepository } from "./TckEquipmentRepository.js";
 import { TckWorkOrderRepository } from "./TckWorkOrderRepository.js";
 import type { CalcEquipmentRiskScoreInput, CalcEquipmentRiskScoreOutput, SimulateLineRebalanceInput } from "./function-types.js";
+
+/** Deterministic 12-char SHA-256 fingerprint of the Ontology schema used to generate this SDK. */
+export const SCHEMA_FINGERPRINT = "65326b0211dc";
 export class OntologySdkFunctions extends RuntimeFunctionClient {
   readonly calcEquipmentRiskScore = {
     apiName: "calc_equipment_risk_score" as const,
@@ -31,6 +34,18 @@ export class OntologySdk extends OntologyClient {
         this.registerObjectType({ objectTypeName: "tck_work_order", apiName: "tck_work_order", displayName: "维保工单", primaryKeyPropertyApiName: "wo_id" });
         this.tckWorkOrder = new TckWorkOrderRepository(this);
         this._typedFunctions = new OntologySdkFunctions(() => this.getRequestConfig());
+    }
+
+    static readonly schemaFingerprint = SCHEMA_FINGERPRINT;
+
+    /** Creates an `OntologySdk` configured from `LOAMBASE_*` environment variables. */
+    static fromEnv(overrides?: Partial<OntologyClientConfig>): OntologySdk {
+        return new OntologySdk(OntologyClient.resolveConfigFromEnv(overrides));
+    }
+
+    /** Verifies the live server ontology schema against this generated SDK's `SCHEMA_FINGERPRINT`. */
+    verifySchema(expectedFingerprint: string = SCHEMA_FINGERPRINT, options?: RuntimeCallOptions): Promise<SchemaVerificationResult> {
+        return super.verifySchema(expectedFingerprint, options);
     }
 
     private readonly _typedFunctions: OntologySdkFunctions;

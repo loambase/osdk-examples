@@ -151,6 +151,15 @@ class Boot2QuickstartIntegrationTest {
         assertThat(risk.getLevel()).isEqualTo("HIGH");
         assertThat(risk.getRiskScore()).isGreaterThanOrEqualTo(0.8);
 
+        // 4b. Lazy iterate(1), searchAround, verifySchema() & RemoteFunctionDispatcher HMAC verification
+        Map<String, Object> dxSummary = bridgeService.verifyDxIterateSearchAroundSchemaAndRemote();
+        assertThat(dxSummary.get("iteratedCount")).isEqualTo(Integer.valueOf(2));
+        assertThat(dxSummary.get("searchAroundTotal")).isEqualTo(Long.valueOf(1L));
+        assertThat(dxSummary.get("searchAroundWoId")).isEqualTo("WO-1001");
+        assertThat(dxSummary.get("schemaMatched")).isEqualTo(Boolean.TRUE);
+        assertThat(String.valueOf(dxSummary.get("remoteDispatchJson"))).contains("\"success\":true", "\"level\":\"HIGH\"");
+        assertThat(dxSummary.get("remoteBadSigStatus")).isEqualTo(Integer.valueOf(401));
+
         // 5. Direct CRUD, Sparse Patch, Batch Write, Link/Unlink, Cleanup & Write Guards (JDK 8 Builders)
         Map<String, Object> writeSummary = bridgeService.runGovernedWriteLifecycle("EQ-J8-W");
         assertThat(writeSummary.get("createdEquipId")).isEqualTo("EQ-J8-W1");

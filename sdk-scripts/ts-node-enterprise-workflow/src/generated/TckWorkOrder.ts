@@ -1,4 +1,4 @@
-import { RuntimeObject, RuntimeLinkNavigator, type OntologyClient, type ActionExecuteOptions, type ActionResult, type MetricEvaluationOptions, type MetricResult, type PrimaryKey } from "@loambase/osdk-runtime";
+import { RuntimeObject, RuntimeLinkNavigator, type OntologyClient, type ActionExecuteOptions, type ActionResult, type MetricEvaluationOptions, type MetricResult, type PrimaryKey, type WhereClause, type DecimalFilterOps, type EnumFilterOps, type NumberFilterOps, type StringFilterOps } from "@loambase/osdk-runtime";
 import type { SysCurrencyCny, SysDurationMin, SysEmail } from "./value-types.js";
 
 /**
@@ -98,6 +98,19 @@ export const TckWorkOrderSeverityLabels: Record<NonNullable<TckWorkOrder["severi
   "HIGH": "高",
   "CRITICAL": "紧急",
 };
+
+/** 维保工单 强类型过滤字段映射（按物理类型锁定合法操作符） */
+export interface TckWorkOrderWhereFieldMap {
+    woId?: StringFilterOps;
+    equipId?: StringFilterOps;
+    severity?: EnumFilterOps<"LOW" | "MEDIUM" | "HIGH" | "CRITICAL">;
+    estimatedCost?: DecimalFilterOps;
+    plannedDurationMin?: NumberFilterOps;
+    assigneeEmail?: StringFilterOps;
+}
+
+/** 维保工单 强类型 $where 过滤条件（支持 $and / $or / $not 组合） */
+export type TckWorkOrderWhereInput = WhereClause<TckWorkOrderWhereFieldMap>;
 
 /**
  * 维保工单 实例对象 (tck_work_order)

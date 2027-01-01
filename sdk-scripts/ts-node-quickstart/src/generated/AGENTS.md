@@ -100,7 +100,7 @@ const sdk = createTypedBridgeClient();
 | `assignee_email` | 工程师邮箱 | `STRING` | YES |  |
 
 ## Ontology Functions (`useOntologyFunction` / `sdk.functions.*` / `sdk.objects.<obj>.functions.*`)
-- `calc_equipment_risk_score` (**计算设备综合风险分**, [python, GLOBAL, GENERAL]): 
+- `calc_equipment_risk_score` (**计算设备综合风险分**, [python, OBJECT:tck_equipment, GENERAL]): 
 - `simulate_line_rebalance` (**产线产能均衡反事实仿真**, [python, GLOBAL, SIMULATION_OPERATOR]): 
 
 ## Decision Models (`window.loambase.evaluateDecision`)

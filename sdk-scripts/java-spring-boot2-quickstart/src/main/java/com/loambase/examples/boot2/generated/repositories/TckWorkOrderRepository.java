@@ -36,6 +36,14 @@ public final class TckWorkOrderRepository {
         return query();
     }
 
+    public TckWorkOrderRef ref(String primaryKey) {
+        return new TckWorkOrderRef(client, this, primaryKey);
+    }
+
+    public TckWorkOrderRef of(TckWorkOrder instance) {
+        return ref(extractModelPrimaryKey(instance));
+    }
+
     public Optional<TckWorkOrder> getByPrimaryKey(String primaryKeyValue) {
         return query().primaryKey(primaryKeyValue).first();
     }
@@ -132,5 +140,16 @@ public final class TckWorkOrderRepository {
         }
         Object pkVal = input.getWoId();
         return pkVal == null ? null : String.valueOf(pkVal);
+    }
+
+    private static String extractModelPrimaryKey(TckWorkOrder instance) {
+        if (instance == null) {
+            throw new IllegalArgumentException("instance must not be null");
+        }
+        Object pkVal = instance.getWoId();
+        if (pkVal == null || String.valueOf(pkVal).trim().isEmpty()) {
+            throw new IllegalArgumentException("instance primary key must not be null or empty");
+        }
+        return String.valueOf(pkVal);
     }
 }

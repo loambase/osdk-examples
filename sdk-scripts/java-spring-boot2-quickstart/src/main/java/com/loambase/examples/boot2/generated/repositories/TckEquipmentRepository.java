@@ -3,6 +3,8 @@ package com.loambase.examples.boot2.generated.repositories;
 
 import com.loambase.examples.boot2.generated.actions.TckEquipmentBatchMarkStatusInput;
 import com.loambase.examples.boot2.generated.actions.TckEquipmentDispatchMaintenanceInput;
+import com.loambase.examples.boot2.generated.functions.CalcEquipmentRiskScoreOutput;
+import com.loambase.examples.boot2.generated.functions.CalcEquipmentRiskScoreParams;
 import com.loambase.examples.boot2.generated.models.TckEquipment;
 import com.loambase.examples.boot2.generated.models.TckEquipmentCreateInput;
 import com.loambase.examples.boot2.generated.models.TckEquipmentPatch;
@@ -44,6 +46,14 @@ public final class TckEquipmentRepository {
 
     public ObjectSet<TckEquipment> objectSet() {
         return query();
+    }
+
+    public TckEquipmentRef ref(String primaryKey) {
+        return new TckEquipmentRef(client, this, primaryKey);
+    }
+
+    public TckEquipmentRef of(TckEquipment instance) {
+        return ref(extractModelPrimaryKey(instance));
     }
 
     public Optional<TckEquipment> getByPrimaryKey(String primaryKeyValue) {
@@ -144,6 +154,17 @@ public final class TckEquipmentRepository {
         return pkVal == null ? null : String.valueOf(pkVal);
     }
 
+    private static String extractModelPrimaryKey(TckEquipment instance) {
+        if (instance == null) {
+            throw new IllegalArgumentException("instance must not be null");
+        }
+        Object pkVal = instance.getEquipId();
+        if (pkVal == null || String.valueOf(pkVal).trim().isEmpty()) {
+            throw new IllegalArgumentException("instance primary key must not be null or empty");
+        }
+        return String.valueOf(pkVal);
+    }
+
     public PageResult<TckWorkOrder> traverseEquipmentWorkOrders(String primaryKeyValue) {
         return query().primaryKey(primaryKeyValue).traverse("equipment_work_orders", TckWorkOrder.class);
     }
@@ -151,6 +172,17 @@ public final class TckEquipmentRepository {
     public PageResult<TckWorkOrder> traverseEquipmentWorkOrders(
             String primaryKeyValue, FilterExpr filter, Integer limit, Integer offset) {
         return query().primaryKey(primaryKeyValue).traverse("equipment_work_orders", TckWorkOrder.class, filter, limit, offset);
+    }
+
+    public ObjectSet<TckWorkOrder> searchAroundEquipmentWorkOrders(ObjectSet<TckEquipment> sourceSet) {
+        if (sourceSet == null) {
+            throw new IllegalArgumentException("sourceSet must not be null");
+        }
+        return sourceSet.searchAround(
+                "equipment_work_orders",
+                TckWorkOrder.OBJECT_NAME,
+                TckWorkOrder.PRIMARY_KEY,
+                TckWorkOrder.class);
     }
 
     public MutationResult<Map<String, Object>> linkEquipmentWorkOrders(String sourcePrimaryKey, String targetPrimaryKey) {
@@ -367,5 +399,21 @@ public final class TckEquipmentRepository {
                 .input(input)
                 .idempotencyKey(idempotencyKey)
                 .build());
+    }
+
+    public CalcEquipmentRiskScoreOutput calcEquipmentRiskScore(String primaryKey, CalcEquipmentRiskScoreParams params) {
+        return client.functions().executeOnObject(TckEquipment.OBJECT_NAME, primaryKey, "calc_equipment_risk_score", params, CalcEquipmentRiskScoreOutput.class);
+    }
+
+    public CalcEquipmentRiskScoreOutput calcEquipmentRiskScore(TckEquipment instance, CalcEquipmentRiskScoreParams params) {
+        return calcEquipmentRiskScore(extractModelPrimaryKey(instance), params);
+    }
+
+    public CalcEquipmentRiskScoreOutput calcEquipmentRiskScore(String primaryKey) {
+        return calcEquipmentRiskScore(primaryKey, null);
+    }
+
+    public CalcEquipmentRiskScoreOutput calcEquipmentRiskScore(TckEquipment instance) {
+        return calcEquipmentRiskScore(extractModelPrimaryKey(instance), null);
     }
 }

@@ -134,6 +134,15 @@ class QuickstartIntegrationTest {
         assertThat(risk.level()).isEqualTo("HIGH");
         assertThat(risk.riskScore()).isGreaterThanOrEqualTo(0.8);
 
+        // 2b. Lazy stream(1), searchAround, verifySchema() & RemoteFunctionDispatcher HMAC verification
+        Map<String, Object> dxSummary = equipmentService.verifyDxStreamSearchAroundSchemaAndRemote();
+        assertThat(dxSummary.get("streamedCount")).isEqualTo(2);
+        assertThat(dxSummary.get("searchAroundTotal")).isEqualTo(1L);
+        assertThat(dxSummary.get("searchAroundWoId")).isEqualTo("WO-1001");
+        assertThat(dxSummary.get("schemaMatched")).isEqualTo(Boolean.TRUE);
+        assertThat(String.valueOf(dxSummary.get("remoteDispatchJson"))).contains("\"success\":true", "\"level\":\"HIGH\"");
+        assertThat(dxSummary.get("remoteBadSigStatus")).isEqualTo(401);
+
         // 3. Strongly-typed Aggregate -> AssetStatusAgg & Derived metric
         PageResult<AssetStatusAgg> agg = equipmentService.aggregateAssetValueByStatus();
         assertThat(agg.getRecords()).hasSize(2);
@@ -231,6 +240,8 @@ class QuickstartIntegrationTest {
         String memberToken = envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token");
         Map<String, Object> plainSummary = PlainJavaClientExample.runAgainst(
                 baseUrl, adminToken, memberToken, workspaceId, tenantId);
+        assertThat(plainSummary.get("schemaMatched")).isEqualTo(Boolean.TRUE);
+        assertThat(plainSummary.get("refRiskLevel")).isEqualTo("HIGH");
         assertThat(plainSummary.get("queryTotal")).isEqualTo(1L);
         assertThat(plainSummary.get("crudPreservedName")).isEqualTo("Plain Java 写回设备 W9");
         assertThat(plainSummary.get("committedStatus")).isEqualTo("COMMITTED");

@@ -47,8 +47,11 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	if math.Abs(report.AvgOeePct-74.85) > 0.01 {
 		t.Fatalf("expected AvgOeePct=74.85, got %v", report.AvgOeePct)
 	}
-	if !report.SpAuthOK || report.LinkedOrders < 1 || report.FirstWorkOrder != "WO-1001" || report.FirstWorkOrderSev != "高" || report.TimeSeriesPts != 3 || report.FunctionStatus != "SUCCEEDED" {
+	if !report.SpAuthOK || report.LinkedOrders < 1 || report.FirstWorkOrder != "WO-1001" || report.FirstWorkOrderSev != "高" || report.TimeSeriesPts != 3 || report.FunctionStatus != "SUCCEEDED" || report.RiskLevel != "HIGH" {
 		t.Fatalf("missing extended scenario assertions: %+v", report)
+	}
+	if report.StreamedCount != 2 || report.SearchAroundWoID != "WO-1001" || !report.SchemaCompatible || !report.RemoteFunctionOK || !report.RemoteBadSig401 {
+		t.Fatalf("unexpected DX stream/searchAround/verifySchema/remoteFunction assertions: %+v", report)
 	}
 	if report.CrudPreservedName != "Go 写回测试设备 W1" || report.AtomicBatchOK != 2 || report.PartialBatchOK != 1 || report.PartialBatchFailed != 1 {
 		t.Fatalf("unexpected CRUD/batch assertions: %+v", report)

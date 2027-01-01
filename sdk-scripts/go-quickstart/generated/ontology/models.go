@@ -2,7 +2,11 @@
 
 package ontology
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	osdk "github.com/loambase/loambase-osdk-go"
+)
 
 // TckEquipment constants for ontology object tck_equipment (产线设备台账).
 const (
@@ -41,6 +45,76 @@ const (
 	TckEquipmentFieldTwinPortalURL    = "twin_portal_url"
 )
 
+// TckEquipmentFieldSet exposes strongly-typed predicate and sort descriptors for tck_equipment.
+type TckEquipmentFieldSet struct {
+	EquipID          osdk.StringField
+	EquipName        osdk.StringField
+	Status           osdk.EnumField[TckEquipmentStatus]
+	HealthGrade      osdk.StringField
+	NotesRich        osdk.StringField
+	LineNo           osdk.NumberField[int32]
+	CycleCount       osdk.NumberField[int64]
+	OeePct           osdk.NumberField[float64]
+	DefectRatePpm    osdk.NumberField[float64]
+	CycleTimeSec     osdk.NumberField[float64]
+	SpindleLengthMm  osdk.NumberField[float64]
+	MachineMassKg    osdk.NumberField[float64]
+	InstallLat       osdk.NumberField[float64]
+	InstallLon       osdk.NumberField[float64]
+	SpindleTorqueNm  osdk.NumberField[float64]
+	UnitCostCny      osdk.DecimalField
+	ImportPriceUsd   osdk.DecimalField
+	IsCritical       osdk.BoolField
+	CommissionedDate osdk.DateField
+	LastHeartbeatAt  osdk.DateField
+	Tags             osdk.ArrayField
+	SpecPayload      osdk.StructField
+	LocationPoint    osdk.GeoPointField
+	SafetyZone       osdk.GeoShapeField
+	ManualDoc        osdk.MediaField
+	InspectionPhotos osdk.MediaField
+	SpindleTempTs    osdk.TimeSeriesField
+	OwnerPhone       osdk.StringField
+	OwnerEmail       osdk.StringField
+	OperatorIDCard   osdk.StringField
+	TwinPortalURL    osdk.StringField
+}
+
+// TckEquipmentFields provides strongly-typed property descriptors for tck_equipment.
+var TckEquipmentFields = TckEquipmentFieldSet{
+	EquipID:          osdk.NewStringField("equip_id"),
+	EquipName:        osdk.NewStringField("equip_name"),
+	Status:           osdk.NewEnumField[TckEquipmentStatus]("status"),
+	HealthGrade:      osdk.NewStringField("health_grade"),
+	NotesRich:        osdk.NewStringField("notes_rich"),
+	LineNo:           osdk.NewNumberField[int32]("line_no"),
+	CycleCount:       osdk.NewNumberField[int64]("cycle_count"),
+	OeePct:           osdk.NewNumberField[float64]("oee_pct"),
+	DefectRatePpm:    osdk.NewNumberField[float64]("defect_rate_ppm"),
+	CycleTimeSec:     osdk.NewNumberField[float64]("cycle_time_sec"),
+	SpindleLengthMm:  osdk.NewNumberField[float64]("spindle_length_mm"),
+	MachineMassKg:    osdk.NewNumberField[float64]("machine_mass_kg"),
+	InstallLat:       osdk.NewNumberField[float64]("install_lat"),
+	InstallLon:       osdk.NewNumberField[float64]("install_lon"),
+	SpindleTorqueNm:  osdk.NewNumberField[float64]("spindle_torque_nm"),
+	UnitCostCny:      osdk.NewDecimalField("unit_cost_cny"),
+	ImportPriceUsd:   osdk.NewDecimalField("import_price_usd"),
+	IsCritical:       osdk.NewBoolField("is_critical"),
+	CommissionedDate: osdk.NewDateField("commissioned_date"),
+	LastHeartbeatAt:  osdk.NewDateField("last_heartbeat_at"),
+	Tags:             osdk.NewArrayField("tags"),
+	SpecPayload:      osdk.NewStructField("spec_payload"),
+	LocationPoint:    osdk.NewGeoPointField("location_point"),
+	SafetyZone:       osdk.NewGeoShapeField("safety_zone"),
+	ManualDoc:        osdk.NewMediaField("manual_doc"),
+	InspectionPhotos: osdk.NewMediaField("inspection_photos"),
+	SpindleTempTs:    osdk.NewTimeSeriesField("spindle_temp_ts"),
+	OwnerPhone:       osdk.NewStringField("owner_phone"),
+	OwnerEmail:       osdk.NewStringField("owner_email"),
+	OperatorIDCard:   osdk.NewStringField("operator_id_card"),
+	TwinPortalURL:    osdk.NewStringField("twin_portal_url"),
+}
+
 // TckEquipmentTimeSeriesProperties lists the Time-Series Property API names on tck_equipment.
 var TckEquipmentTimeSeriesProperties = []string{"spindle_temp_ts"}
 
@@ -76,6 +150,11 @@ type TckEquipment struct {
 	OwnerEmail       string             `json:"owner_email,omitempty"`
 	OperatorIDCard   string             `json:"operator_id_card,omitempty"`
 	TwinPortalURL    string             `json:"twin_portal_url,omitempty"`
+}
+
+// PrimaryKeyValue returns the primary key string for tck_equipment.
+func (m TckEquipment) PrimaryKeyValue() string {
+	return m.EquipID
 }
 
 // TckEquipmentCreateInput holds writable stored fields for creating or upserting a tck_equipment instance.
@@ -403,6 +482,26 @@ const (
 	TckWorkOrderFieldAssigneeEmail      = "assignee_email"
 )
 
+// TckWorkOrderFieldSet exposes strongly-typed predicate and sort descriptors for tck_work_order.
+type TckWorkOrderFieldSet struct {
+	WoID               osdk.StringField
+	EquipID            osdk.StringField
+	Severity           osdk.EnumField[TckWorkOrderSeverity]
+	EstimatedCost      osdk.DecimalField
+	PlannedDurationMin osdk.NumberField[float64]
+	AssigneeEmail      osdk.StringField
+}
+
+// TckWorkOrderFields provides strongly-typed property descriptors for tck_work_order.
+var TckWorkOrderFields = TckWorkOrderFieldSet{
+	WoID:               osdk.NewStringField("wo_id"),
+	EquipID:            osdk.NewStringField("equip_id"),
+	Severity:           osdk.NewEnumField[TckWorkOrderSeverity]("severity"),
+	EstimatedCost:      osdk.NewDecimalField("estimated_cost"),
+	PlannedDurationMin: osdk.NewNumberField[float64]("planned_duration_min"),
+	AssigneeEmail:      osdk.NewStringField("assignee_email"),
+}
+
 // TckWorkOrder represents an instance of tck_work_order (维保工单) — 关联设备维保工单（覆盖 1:N 遍历、sys.duration_min 时长换算与自定义受控枚举 ValueType）.
 type TckWorkOrder struct {
 	WoID               string               `json:"wo_id,omitempty"`
@@ -411,6 +510,11 @@ type TckWorkOrder struct {
 	EstimatedCost      json.Number          `json:"estimated_cost,omitempty"`
 	PlannedDurationMin float64              `json:"planned_duration_min,omitempty"`
 	AssigneeEmail      string               `json:"assignee_email,omitempty"`
+}
+
+// PrimaryKeyValue returns the primary key string for tck_work_order.
+func (m TckWorkOrder) PrimaryKeyValue() string {
+	return m.WoID
 }
 
 // TckWorkOrderCreateInput holds writable stored fields for creating or upserting a tck_work_order instance.

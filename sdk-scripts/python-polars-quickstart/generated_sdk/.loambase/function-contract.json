@@ -1,11 +1,13 @@
 {
   "schemaVersion": "1.0",
+  "schemaFingerprint": "65326b0211dc",
   "workspaceId": "ws_tck_standard",
   "objectTypes": [
     {
       "name": "tck_equipment",
       "displayName": "产线设备台账",
       "pythonClass": "TckEquipment",
+      "fieldsClass": "TckEquipmentFields",
       "clientAttr": "tck_equipment",
       "primaryKey": "equip_id",
       "properties": [
@@ -153,6 +155,7 @@
       "name": "tck_work_order",
       "displayName": "维保工单",
       "pythonClass": "TckWorkOrder",
+      "fieldsClass": "TckWorkOrderFields",
       "clientAttr": "tck_work_order",
       "primaryKey": "wo_id",
       "properties": [
@@ -195,11 +198,12 @@
     {
       "apiName": "calc_equipment_risk_score",
       "displayName": "计算设备综合风险分",
-      "scopeType": "GLOBAL",
-      "targetObjectName": null,
+      "scopeType": "OBJECT",
+      "targetObjectName": "tck_equipment",
       "runtimeLanguage": "python",
       "kind": "GENERAL",
       "inputModel": "CalcEquipmentRiskScoreInput",
+      "paramsModel": "CalcEquipmentRiskScoreParams",
       "outputModel": "CalcEquipmentRiskScoreOutput"
     },
     {

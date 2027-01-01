@@ -13,7 +13,7 @@
 | **Metrics** | `total_asset_value` (BASE `SUM`), `avg_oee_pct` (DERIVED) | Evaluated via typed repository / metric invokers |
 | **Actions** | `dispatch_maintenance` (`SINGLE_INSTANCE`, includes `budget_limit_cny: DECIMAL`), `batch_mark_status` (`MULTI_INSTANCE`) | Full 2PC lifecycle (`validate` / `dryRun` / `execute` / `stage` / `commit` / `rollback`) |
 | **Decision Model** | `equip_overheat_guard` | `GUARDRAIL` on `tck_equipment` |
-| **Functions** | `calc_equipment_risk_score` (`GENERAL`), `simulate_line_rebalance` (`SIMULATION_OPERATOR`) | Typed input/output schemas in all 4 languages |
+| **Functions** | `calc_equipment_risk_score` (`OBJECT`-scoped on `tck_equipment`, `GENERAL`), `simulate_line_rebalance` (`GLOBAL`, `SIMULATION_OPERATOR`) | Object-scoped Functions on Objects (instance / `Ref` / Repository calls with PK-stripped `*Params`) & global typed I/O in all 4 languages |
 
 ## 2. All 16 Physical PropertyTypes (+ Enum & Derived)
 
@@ -34,7 +34,7 @@
 | `GEOSHAPE` | `safety_zone` | `GeoShape` | `GeoShape` | `Map<String, Object>` | `map[string]any` |
 | `MEDIA_REF` | `manual_doc` | `string` | `str` | `String` | `string` |
 | `MEDIA_LIST` | `inspection_photos` | `string[]` | `List[str]` | `List<String>` | `[]string` |
-| `TIME_SERIES` | `spindle_temp_ts` | `querySpindleTempTs()` | `.spindle_temp_ts` | `querySpindleTempTs()` | `QueryTckEquipmentSpindleTempTs()` |
+| `TIME_SERIES` | `spindle_temp_ts` | `querySpindleTempTs()` | `.spindle_temp_ts` | `ref(pk).querySpindleTempTs()` | `Ref(pk).QuerySpindleTempTs()` |
 
 ## 3. All 17 Semantic ValueTypes (15 System + 2 Custom)
 
