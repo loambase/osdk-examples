@@ -101,6 +101,77 @@ class TckEquipment(BaseModel):
     TIME_SERIES_PROPERTIES: ClassVar[tuple[str, ...]] = ("spindle_temp_ts",)
 
 
+class TckEquipmentCreate(BaseModel):
+    """Typed creation/upsert payload for tck_equipment (writable properties only)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    equip_id: str = Field(description="设备编码")
+    equip_name: str = Field(description="设备名称")
+    status: Optional[Literal["RUNNING", "IDLE", "FAULT"]] = Field(default=None, description="运行状态")
+    notes_rich: Optional[str] = Field(default=None, description="维护说明")
+    line_no: Optional[int] = Field(default=None, description="产线编号")
+    cycle_count: Optional[int] = Field(default=None, description="累计周期数")
+    oee_pct: Optional[SysPercent0100] = Field(default=None, description="综合效率")
+    defect_rate_ppm: Optional[SysPpm] = Field(default=None, description="不良率 (PPM)")
+    cycle_time_sec: Optional[SysDurationSec] = Field(default=None, description="单件节拍时长 (秒)")
+    spindle_length_mm: Optional[SysLengthMm] = Field(default=None, description="主轴行程尺寸 (mm)")
+    machine_mass_kg: Optional[SysMassKg] = Field(default=None, description="整机重量 (kg)")
+    install_lat: Optional[SysGeoLat] = Field(default=None, description="安装纬度 (WGS84)")
+    install_lon: Optional[SysGeoLon] = Field(default=None, description="安装经度 (WGS84)")
+    spindle_torque_nm: Optional[MfgTorqueNm] = Field(default=None, description="主轴额定扭矩 (N·m)")
+    unit_cost_cny: Optional[SysCurrencyCny] = Field(default=None, description="单台资产价值 (CNY)")
+    import_price_usd: Optional[SysCurrencyUsd] = Field(default=None, description="进口报关单价 (USD)")
+    is_critical: Optional[bool] = Field(default=None, description="是否瓶颈设备")
+    commissioned_date: Optional[str] = Field(default=None, description="投产日期")
+    last_heartbeat_at: Optional[str] = Field(default=None, description="最近心跳时间")
+    tags: Optional[List[Any]] = Field(default=None, description="标签列表")
+    spec_payload: Optional[Dict[str, Any]] = Field(default=None, description="扩展规格")
+    location_point: Optional[GeoPoint] = Field(default=None, description="车间坐标")
+    safety_zone: Optional[GeoShape] = Field(default=None, description="安全围栏")
+    manual_doc: Optional[str] = Field(default=None, description="操作手册")
+    inspection_photos: Optional[List[str]] = Field(default=None, description="巡检照片集")
+    owner_phone: Optional[SysPhoneCn] = Field(default=None, description="负责人电话")
+    owner_email: Optional[SysEmail] = Field(default=None, description="负责人邮箱")
+    operator_id_card: Optional[SysCnIdCard] = Field(default=None, description="操作员身份证号")
+    twin_portal_url: Optional[SysUrl] = Field(default=None, description="数字孪生看板链接")
+
+
+class TckEquipmentUpdate(BaseModel):
+    """Typed partial-update patch payload for tck_equipment (writable non-PK properties; unset fields omitted)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    equip_name: Optional[str] = Field(default=None, description="设备名称")
+    status: Optional[Literal["RUNNING", "IDLE", "FAULT"]] = Field(default=None, description="运行状态")
+    notes_rich: Optional[str] = Field(default=None, description="维护说明")
+    line_no: Optional[int] = Field(default=None, description="产线编号")
+    cycle_count: Optional[int] = Field(default=None, description="累计周期数")
+    oee_pct: Optional[SysPercent0100] = Field(default=None, description="综合效率")
+    defect_rate_ppm: Optional[SysPpm] = Field(default=None, description="不良率 (PPM)")
+    cycle_time_sec: Optional[SysDurationSec] = Field(default=None, description="单件节拍时长 (秒)")
+    spindle_length_mm: Optional[SysLengthMm] = Field(default=None, description="主轴行程尺寸 (mm)")
+    machine_mass_kg: Optional[SysMassKg] = Field(default=None, description="整机重量 (kg)")
+    install_lat: Optional[SysGeoLat] = Field(default=None, description="安装纬度 (WGS84)")
+    install_lon: Optional[SysGeoLon] = Field(default=None, description="安装经度 (WGS84)")
+    spindle_torque_nm: Optional[MfgTorqueNm] = Field(default=None, description="主轴额定扭矩 (N·m)")
+    unit_cost_cny: Optional[SysCurrencyCny] = Field(default=None, description="单台资产价值 (CNY)")
+    import_price_usd: Optional[SysCurrencyUsd] = Field(default=None, description="进口报关单价 (USD)")
+    is_critical: Optional[bool] = Field(default=None, description="是否瓶颈设备")
+    commissioned_date: Optional[str] = Field(default=None, description="投产日期")
+    last_heartbeat_at: Optional[str] = Field(default=None, description="最近心跳时间")
+    tags: Optional[List[Any]] = Field(default=None, description="标签列表")
+    spec_payload: Optional[Dict[str, Any]] = Field(default=None, description="扩展规格")
+    location_point: Optional[GeoPoint] = Field(default=None, description="车间坐标")
+    safety_zone: Optional[GeoShape] = Field(default=None, description="安全围栏")
+    manual_doc: Optional[str] = Field(default=None, description="操作手册")
+    inspection_photos: Optional[List[str]] = Field(default=None, description="巡检照片集")
+    owner_phone: Optional[SysPhoneCn] = Field(default=None, description="负责人电话")
+    owner_email: Optional[SysEmail] = Field(default=None, description="负责人邮箱")
+    operator_id_card: Optional[SysCnIdCard] = Field(default=None, description="操作员身份证号")
+    twin_portal_url: Optional[SysUrl] = Field(default=None, description="数字孪生看板链接")
+
+
 class TckWorkOrder(BaseModel):
     """维保工单 (tck_work_order) — 关联设备维保工单（覆盖 1:N 遍历、sys.duration_min 时长换算与自定义受控枚举 ValueType）"""
 
@@ -125,3 +196,30 @@ class TckWorkOrder(BaseModel):
     planned_duration_min: Optional[SysDurationMin] = Field(default=None, description="计划维保时长 (分钟)")
     assignee_email: Optional[SysEmail] = Field(default=None, description="工程师邮箱")
 
+
+class TckWorkOrderCreate(BaseModel):
+    """Typed creation/upsert payload for tck_work_order (writable properties only)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    wo_id: str = Field(description="工单号")
+    equip_id: str = Field(description="设备编码")
+    severity: Optional[MfgWorkOrderSeverity] = Field(default=None, description="严重等级")
+    estimated_cost: Optional[SysCurrencyCny] = Field(default=None, description="预估费用 (CNY)")
+    planned_duration_min: Optional[SysDurationMin] = Field(default=None, description="计划维保时长 (分钟)")
+    assignee_email: Optional[SysEmail] = Field(default=None, description="工程师邮箱")
+
+
+class TckWorkOrderUpdate(BaseModel):
+    """Typed partial-update patch payload for tck_work_order (writable non-PK properties; unset fields omitted)."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    equip_id: Optional[str] = Field(default=None, description="设备编码")
+    severity: Optional[MfgWorkOrderSeverity] = Field(default=None, description="严重等级")
+    estimated_cost: Optional[SysCurrencyCny] = Field(default=None, description="预估费用 (CNY)")
+    planned_duration_min: Optional[SysDurationMin] = Field(default=None, description="计划维保时长 (分钟)")
+    assignee_email: Optional[SysEmail] = Field(default=None, description="工程师邮箱")
+
+
+__all__ = ["TckEquipment", "TckEquipmentCreate", "TckEquipmentUpdate", "TckWorkOrder", "TckWorkOrderCreate", "TckWorkOrderUpdate"]

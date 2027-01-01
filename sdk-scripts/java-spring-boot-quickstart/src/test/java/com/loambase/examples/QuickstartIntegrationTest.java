@@ -11,11 +11,13 @@ import com.loambase.examples.generated.enums.TckEquipmentStatus;
 import com.loambase.examples.generated.enums.TckWorkOrderSeverity;
 import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreOutput;
 import com.loambase.examples.generated.models.TckEquipment;
+import com.loambase.examples.generated.models.TckEquipmentCreateInput;
 import com.loambase.examples.generated.models.TckWorkOrder;
 import com.loambase.examples.generated.valuetypes.ValueTypes;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.action.ActionRequest;
 import com.loambase.osdk.runtime.action.ActionResult;
+import com.loambase.osdk.runtime.action.ActionStagePlanResult;
 import com.loambase.osdk.runtime.auth.ServicePrincipalTokenProvider;
 import com.loambase.osdk.runtime.error.LoambaseException;
 import com.loambase.osdk.runtime.metric.MetricResult;
@@ -25,6 +27,8 @@ import com.loambase.osdk.runtime.types.ValueTypeMeta;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -138,7 +142,38 @@ class QuickstartIntegrationTest {
         MetricResult metric = equipmentService.evaluateAvgOeeMetric();
         assertThat(metric.getDecimalValue()).isEqualByComparingTo(new BigDecimal("74.85"));
 
-        // 4. Strongly-typed Action validate -> dryRun -> execute, stage -> rollback & 409 conflict
+        // 4. Direct CRUD, Sparse Patch, Batch Write, Link/Unlink, Cleanup & Write Guards
+        Map<String, Object> writeSummary = equipmentService.runGovernedWriteLifecycle("EQ-J17-W");
+        assertThat(writeSummary.get("createdEquipId")).isEqualTo("EQ-J17-W1");
+        assertThat(writeSummary.get("updatedStatus")).isEqualTo(TckEquipmentStatus.IDLE);
+        assertThat(writeSummary.get("updatedOeePct")).isEqualTo(84.0);
+        assertThat(writeSummary.get("preservedEquipName")).isEqualTo("Java 17 写回测试设备 W1");
+        assertThat(writeSummary.get("atomicSucceeded")).isEqualTo(2);
+        assertThat(writeSummary.get("partialSucceeded")).isEqualTo(1);
+        assertThat(writeSummary.get("partialFailed")).isEqualTo(1);
+        assertThat(writeSummary.get("linkedCount")).isEqualTo(1);
+        assertThat(writeSummary.get("linkedWoId")).isEqualTo("WO-J17-W1");
+
+        Map<String, Object> readOnlyRaw = new LinkedHashMap<>();
+        readOnlyRaw.put(TckEquipment.FIELD_EQUIP_ID, "EQ-J17-RO");
+        readOnlyRaw.put(TckEquipment.FIELD_EQUIP_NAME, "Readonly Guard");
+        readOnlyRaw.put(TckEquipment.FIELD_HEALTH_GRADE, "A");
+        assertThatThrownBy(() -> client.objectSet(TckEquipment.OBJECT_NAME, TckEquipment.class).create(readOnlyRaw))
+                .isInstanceOf(LoambaseException.class)
+                .satisfies(err -> assertThat(((LoambaseException) err).getStatusCode()).isEqualTo(400));
+
+        OntologyClient memberWriteOntology = new OntologyClient(LoambaseClient.builder()
+                .baseUrl(baseUrl)
+                .token(envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token"))
+                .workspaceId(workspaceId)
+                .tenantId(tenantId)
+                .build());
+        assertThatThrownBy(() -> memberWriteOntology.tckEquipment().create(
+                TckEquipmentCreateInput.builder().equipId("EQ-J17-DENY").equipName("Denied").build()))
+                .isInstanceOf(LoambaseException.class)
+                .satisfies(err -> assertThat(((LoambaseException) err).isForbidden()).isTrue());
+
+        // 5. Strongly-typed Action 2PC, MULTI_INSTANCE Action, ActionPlan & Tier 2 Governance/Media
         ActionResult exec = equipmentService.dispatchMaintenance(
                 "EQ-002", "HIGH", "Spring Boot 3 integration test", "spring-it-001");
         assertThat(exec.isSuccess()).isTrue();
@@ -149,6 +184,22 @@ class QuickstartIntegrationTest {
 
         ActionResult rolledBack = equipmentService.stageAndRollback("EQ-002", "spring-it-rb-001");
         assertThat(rolledBack.getStatus()).isEqualTo("ROLLED_BACK");
+
+        ActionResult batchAction = equipmentService.batchMarkEquipmentStatus(
+                Arrays.asList("EQ-001", "EQ-002"), "IDLE", "spring-it-batch-001");
+        assertThat(batchAction.isSuccess()).isTrue();
+        assertThat(batchAction.getStatus()).isEqualTo("SUCCESS");
+
+        ActionStagePlanResult committedPlan = equipmentService.stageAndCommitPlan("spring-it-plan-commit-001");
+        assertThat(committedPlan.isCommitted()).isTrue();
+
+        ActionStagePlanResult rolledBackPlan = equipmentService.stageAndRollbackPlan("spring-it-plan-rb-001");
+        assertThat(rolledBackPlan.isRolledBack()).isTrue();
+
+        Map<String, Object> tier2 = equipmentService.evaluateTier2GovernanceAndMedia("EQ-001");
+        assertThat(tier2.get("dmnVerdict")).isEqualTo("BLOCK");
+        assertThat(tier2.get("canWriteEquipment")).isEqualTo(Boolean.TRUE);
+        assertThat(String.valueOf(tier2.get("uploadedAssetId"))).isNotBlank();
 
         assertThatThrownBy(() -> client.actions().execute(
                 TckEquipment.OBJECT_NAME,
@@ -161,7 +212,7 @@ class QuickstartIntegrationTest {
                 .isInstanceOf(LoambaseException.class)
                 .satisfies(err -> assertThat(((LoambaseException) err).isConflict()).isTrue());
 
-        // 5. Service Principal OAuth2 client_credentials automatic caching
+        // 6. Service Principal OAuth2 client_credentials automatic caching
         ServicePrincipalTokenProvider spProvider = ServicePrincipalTokenProvider.builder()
                 .tokenEndpoint(baseUrl + "/oauth/token")
                 .clientId("spring-boot3-service")
@@ -175,12 +226,13 @@ class QuickstartIntegrationTest {
                 .build());
         assertThat(spOntology.tckEquipment().query().limit(5).fetchPage().getRecords()).isNotEmpty();
 
-        // 6. Standalone client verification (stage -> commit & 3-PII CLS masking via formatField)
+        // 7. Standalone client verification (CRUD + stage -> commit & 3-PII CLS masking via formatField)
         String adminToken = envOrDefault("LOAMBASE_TOKEN", "tck-admin-token");
         String memberToken = envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token");
         Map<String, Object> plainSummary = PlainJavaClientExample.runAgainst(
                 baseUrl, adminToken, memberToken, workspaceId, tenantId);
         assertThat(plainSummary.get("queryTotal")).isEqualTo(1L);
+        assertThat(plainSummary.get("crudPreservedName")).isEqualTo("Plain Java 写回设备 W9");
         assertThat(plainSummary.get("committedStatus")).isEqualTo("COMMITTED");
         assertThat(plainSummary.get("ownerPhoneMasked")).isEqualTo(Boolean.TRUE);
         assertThat(plainSummary.get("ownerEmailMasked")).isEqualTo(Boolean.TRUE);
@@ -188,6 +240,9 @@ class QuickstartIntegrationTest {
         assertThat(plainSummary.get("safeOwnerPhone")).isEqualTo("***");
         assertThat(plainSummary.get("safeOwnerEmail")).isEqualTo("***");
         assertThat(plainSummary.get("safeOperatorIdCard")).isEqualTo("***");
+
+        // Verify spotless baseline after cleanup
+        assertThat(client.objectSet(TckEquipment.OBJECT_NAME, TckEquipment.class).count()).isEqualTo(2L);
 
         // Cross-tenant 403 error contract check
         OntologyClient tenantBOntology = new OntologyClient(LoambaseClient.builder()

@@ -78,6 +78,319 @@ type TckEquipment struct {
 	TwinPortalURL    string             `json:"twin_portal_url,omitempty"`
 }
 
+// TckEquipmentCreateInput holds writable stored fields for creating or upserting a tck_equipment instance.
+type TckEquipmentCreateInput struct {
+	EquipID          string             `json:"equip_id"`
+	EquipName        string             `json:"equip_name"`
+	Status           TckEquipmentStatus `json:"status,omitempty"`
+	NotesRich        string             `json:"notes_rich,omitempty"`
+	LineNo           int32              `json:"line_no,omitempty"`
+	CycleCount       int64              `json:"cycle_count,omitempty"`
+	OeePct           float64            `json:"oee_pct,omitempty"`
+	DefectRatePpm    float64            `json:"defect_rate_ppm,omitempty"`
+	CycleTimeSec     float64            `json:"cycle_time_sec,omitempty"`
+	SpindleLengthMm  float64            `json:"spindle_length_mm,omitempty"`
+	MachineMassKg    float64            `json:"machine_mass_kg,omitempty"`
+	InstallLat       float64            `json:"install_lat,omitempty"`
+	InstallLon       float64            `json:"install_lon,omitempty"`
+	SpindleTorqueNm  float64            `json:"spindle_torque_nm,omitempty"`
+	UnitCostCny      json.Number        `json:"unit_cost_cny,omitempty"`
+	ImportPriceUsd   json.Number        `json:"import_price_usd,omitempty"`
+	IsCritical       bool               `json:"is_critical,omitempty"`
+	CommissionedDate string             `json:"commissioned_date,omitempty"`
+	LastHeartbeatAt  string             `json:"last_heartbeat_at,omitempty"`
+	Tags             []any              `json:"tags,omitempty"`
+	SpecPayload      map[string]any     `json:"spec_payload,omitempty"`
+	LocationPoint    map[string]any     `json:"location_point,omitempty"`
+	SafetyZone       map[string]any     `json:"safety_zone,omitempty"`
+	ManualDoc        string             `json:"manual_doc,omitempty"`
+	InspectionPhotos []string           `json:"inspection_photos,omitempty"`
+	OwnerPhone       string             `json:"owner_phone,omitempty"`
+	OwnerEmail       string             `json:"owner_email,omitempty"`
+	OperatorIDCard   string             `json:"operator_id_card,omitempty"`
+	TwinPortalURL    string             `json:"twin_portal_url,omitempty"`
+}
+
+// PrimaryKeyValue returns the primary key string for tck_equipment.
+func (in TckEquipmentCreateInput) PrimaryKeyValue() string {
+	return in.EquipID
+}
+
+// TckEquipmentPatch builds a typed partial update for tck_equipment without Go zero-value overwrites.
+// It implements osdk.MutationPatch.
+type TckEquipmentPatch struct {
+	updates map[string]any
+}
+
+// NewTckEquipmentPatch creates an empty partial update patch for tck_equipment.
+func NewTckEquipmentPatch() *TckEquipmentPatch {
+	return &TckEquipmentPatch{updates: make(map[string]any)}
+}
+
+// ToUpdateMap returns explicitly set property updates, implementing osdk.MutationPatch.
+func (p *TckEquipmentPatch) ToUpdateMap() map[string]any {
+	if p == nil || len(p.updates) == 0 {
+		return map[string]any{}
+	}
+	out := make(map[string]any, len(p.updates))
+	for k, v := range p.updates {
+		out[k] = v
+	}
+	return out
+}
+
+// SetEquipName sets the equip_name property in the update patch.
+func (p *TckEquipmentPatch) SetEquipName(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["equip_name"] = v
+	return p
+}
+
+// SetStatus sets the status property in the update patch.
+func (p *TckEquipmentPatch) SetStatus(v TckEquipmentStatus) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["status"] = v
+	return p
+}
+
+// SetNotesRich sets the notes_rich property in the update patch.
+func (p *TckEquipmentPatch) SetNotesRich(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["notes_rich"] = v
+	return p
+}
+
+// SetLineNo sets the line_no property in the update patch.
+func (p *TckEquipmentPatch) SetLineNo(v int32) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["line_no"] = v
+	return p
+}
+
+// SetCycleCount sets the cycle_count property in the update patch.
+func (p *TckEquipmentPatch) SetCycleCount(v int64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["cycle_count"] = v
+	return p
+}
+
+// SetOeePct sets the oee_pct property in the update patch.
+func (p *TckEquipmentPatch) SetOeePct(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["oee_pct"] = v
+	return p
+}
+
+// SetDefectRatePpm sets the defect_rate_ppm property in the update patch.
+func (p *TckEquipmentPatch) SetDefectRatePpm(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["defect_rate_ppm"] = v
+	return p
+}
+
+// SetCycleTimeSec sets the cycle_time_sec property in the update patch.
+func (p *TckEquipmentPatch) SetCycleTimeSec(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["cycle_time_sec"] = v
+	return p
+}
+
+// SetSpindleLengthMm sets the spindle_length_mm property in the update patch.
+func (p *TckEquipmentPatch) SetSpindleLengthMm(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["spindle_length_mm"] = v
+	return p
+}
+
+// SetMachineMassKg sets the machine_mass_kg property in the update patch.
+func (p *TckEquipmentPatch) SetMachineMassKg(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["machine_mass_kg"] = v
+	return p
+}
+
+// SetInstallLat sets the install_lat property in the update patch.
+func (p *TckEquipmentPatch) SetInstallLat(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["install_lat"] = v
+	return p
+}
+
+// SetInstallLon sets the install_lon property in the update patch.
+func (p *TckEquipmentPatch) SetInstallLon(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["install_lon"] = v
+	return p
+}
+
+// SetSpindleTorqueNm sets the spindle_torque_nm property in the update patch.
+func (p *TckEquipmentPatch) SetSpindleTorqueNm(v float64) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["spindle_torque_nm"] = v
+	return p
+}
+
+// SetUnitCostCny sets the unit_cost_cny property in the update patch.
+func (p *TckEquipmentPatch) SetUnitCostCny(v json.Number) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["unit_cost_cny"] = v
+	return p
+}
+
+// SetImportPriceUsd sets the import_price_usd property in the update patch.
+func (p *TckEquipmentPatch) SetImportPriceUsd(v json.Number) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["import_price_usd"] = v
+	return p
+}
+
+// SetIsCritical sets the is_critical property in the update patch.
+func (p *TckEquipmentPatch) SetIsCritical(v bool) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["is_critical"] = v
+	return p
+}
+
+// SetCommissionedDate sets the commissioned_date property in the update patch.
+func (p *TckEquipmentPatch) SetCommissionedDate(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["commissioned_date"] = v
+	return p
+}
+
+// SetLastHeartbeatAt sets the last_heartbeat_at property in the update patch.
+func (p *TckEquipmentPatch) SetLastHeartbeatAt(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["last_heartbeat_at"] = v
+	return p
+}
+
+// SetTags sets the tags property in the update patch.
+func (p *TckEquipmentPatch) SetTags(v []any) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["tags"] = v
+	return p
+}
+
+// SetSpecPayload sets the spec_payload property in the update patch.
+func (p *TckEquipmentPatch) SetSpecPayload(v map[string]any) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["spec_payload"] = v
+	return p
+}
+
+// SetLocationPoint sets the location_point property in the update patch.
+func (p *TckEquipmentPatch) SetLocationPoint(v map[string]any) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["location_point"] = v
+	return p
+}
+
+// SetSafetyZone sets the safety_zone property in the update patch.
+func (p *TckEquipmentPatch) SetSafetyZone(v map[string]any) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["safety_zone"] = v
+	return p
+}
+
+// SetManualDoc sets the manual_doc property in the update patch.
+func (p *TckEquipmentPatch) SetManualDoc(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["manual_doc"] = v
+	return p
+}
+
+// SetInspectionPhotos sets the inspection_photos property in the update patch.
+func (p *TckEquipmentPatch) SetInspectionPhotos(v []string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["inspection_photos"] = v
+	return p
+}
+
+// SetOwnerPhone sets the owner_phone property in the update patch.
+func (p *TckEquipmentPatch) SetOwnerPhone(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["owner_phone"] = v
+	return p
+}
+
+// SetOwnerEmail sets the owner_email property in the update patch.
+func (p *TckEquipmentPatch) SetOwnerEmail(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["owner_email"] = v
+	return p
+}
+
+// SetOperatorIDCard sets the operator_id_card property in the update patch.
+func (p *TckEquipmentPatch) SetOperatorIDCard(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["operator_id_card"] = v
+	return p
+}
+
+// SetTwinPortalURL sets the twin_portal_url property in the update patch.
+func (p *TckEquipmentPatch) SetTwinPortalURL(v string) *TckEquipmentPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["twin_portal_url"] = v
+	return p
+}
+
 // TckWorkOrder constants for ontology object tck_work_order (维保工单).
 const (
 	ObjectTckWorkOrder                  = "tck_work_order"
@@ -98,4 +411,87 @@ type TckWorkOrder struct {
 	EstimatedCost      json.Number          `json:"estimated_cost,omitempty"`
 	PlannedDurationMin float64              `json:"planned_duration_min,omitempty"`
 	AssigneeEmail      string               `json:"assignee_email,omitempty"`
+}
+
+// TckWorkOrderCreateInput holds writable stored fields for creating or upserting a tck_work_order instance.
+type TckWorkOrderCreateInput struct {
+	WoID               string               `json:"wo_id"`
+	EquipID            string               `json:"equip_id"`
+	Severity           TckWorkOrderSeverity `json:"severity,omitempty"`
+	EstimatedCost      json.Number          `json:"estimated_cost,omitempty"`
+	PlannedDurationMin float64              `json:"planned_duration_min,omitempty"`
+	AssigneeEmail      string               `json:"assignee_email,omitempty"`
+}
+
+// PrimaryKeyValue returns the primary key string for tck_work_order.
+func (in TckWorkOrderCreateInput) PrimaryKeyValue() string {
+	return in.WoID
+}
+
+// TckWorkOrderPatch builds a typed partial update for tck_work_order without Go zero-value overwrites.
+// It implements osdk.MutationPatch.
+type TckWorkOrderPatch struct {
+	updates map[string]any
+}
+
+// NewTckWorkOrderPatch creates an empty partial update patch for tck_work_order.
+func NewTckWorkOrderPatch() *TckWorkOrderPatch {
+	return &TckWorkOrderPatch{updates: make(map[string]any)}
+}
+
+// ToUpdateMap returns explicitly set property updates, implementing osdk.MutationPatch.
+func (p *TckWorkOrderPatch) ToUpdateMap() map[string]any {
+	if p == nil || len(p.updates) == 0 {
+		return map[string]any{}
+	}
+	out := make(map[string]any, len(p.updates))
+	for k, v := range p.updates {
+		out[k] = v
+	}
+	return out
+}
+
+// SetEquipID sets the equip_id property in the update patch.
+func (p *TckWorkOrderPatch) SetEquipID(v string) *TckWorkOrderPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["equip_id"] = v
+	return p
+}
+
+// SetSeverity sets the severity property in the update patch.
+func (p *TckWorkOrderPatch) SetSeverity(v TckWorkOrderSeverity) *TckWorkOrderPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["severity"] = v
+	return p
+}
+
+// SetEstimatedCost sets the estimated_cost property in the update patch.
+func (p *TckWorkOrderPatch) SetEstimatedCost(v json.Number) *TckWorkOrderPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["estimated_cost"] = v
+	return p
+}
+
+// SetPlannedDurationMin sets the planned_duration_min property in the update patch.
+func (p *TckWorkOrderPatch) SetPlannedDurationMin(v float64) *TckWorkOrderPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["planned_duration_min"] = v
+	return p
+}
+
+// SetAssigneeEmail sets the assignee_email property in the update patch.
+func (p *TckWorkOrderPatch) SetAssigneeEmail(v string) *TckWorkOrderPatch {
+	if p.updates == nil {
+		p.updates = make(map[string]any)
+	}
+	p.updates["assignee_email"] = v
+	return p
 }

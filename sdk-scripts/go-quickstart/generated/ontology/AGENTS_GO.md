@@ -46,6 +46,7 @@ func main() {
 
 ## Strongly-Typed Runtime Helpers
 
+- **Write-Safe Direct CRUD & Batch Writes**: Generated `<Obj>CreateInput` and map-backed `<Obj>Patch` exclude derived/read-only/time-series fields and prevent Go zero-value overwrites. Use `client.Create<Obj>`, `client.Update<Obj>`, `client.Upsert<Obj>`, `client.Delete<Obj>`, `client.BatchCreate<Obj>`, `client.BatchUpsert<Obj>`, `client.BatchUpdate<Obj>`, `client.BatchDelete<Obj>`, and `client.Link<Obj><Link>` / `client.Unlink<Obj><Link>`.
 - **Typed Link Traversal**: Generated `client.Traverse<Obj><Link>(ctx, primaryKey)` returns `*osdk.PageResult[<Target>]` when the target object is in this ontology, powered by `osdk.Traverse[T](ctx, set, linkName, primaryKey)`.
 - **Typed Aggregations**: Use `osdk.Aggregate[Row](ctx, set, groupBy, aggs)` to decode grouped aggregate rows directly into a struct with `json.Number` precision.
 - **Typed Hosted Functions**: Use generated `client.Functions().<Fn>Typed(ctx, input)` or `osdk.ExecuteFunction[Out](ctx, client.Raw(), apiName, input)` to marshal typed inputs and decode outputs directly into `Out`.

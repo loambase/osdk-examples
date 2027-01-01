@@ -21,14 +21,14 @@
 
 ## Schema Contract & Real CLI-Generated Core Examples
 - schema/ontology-schema.json + schema/README.md — 2 objects (tck_equipment, tck_work_order), 16 physical PropertyTypes (+ Enum & Derived), 15 System + 2 Custom ValueTypes, 27 filter operators, 1-line osdk generate commands
-- sdk-scripts/ts-node-quickstart/README.md — CLI-generated src/generated/ (target=http, AGENTS.md), 16 PropertyTypes, 17 ValueTypes, 27 filter ops, 2PC, DMN & CLS
+- sdk-scripts/ts-node-quickstart/README.md — CLI-generated src/generated/ (target=http, AGENTS.md), OAuth2 SP TokenProvider, Direct CRUD, Governed Batch Write, Link/Unlink, Action & ActionPlan 2PC, Media upload/unbind, DMN & CLS
 - sdk-scripts/ts-node-enterprise-workflow/README.md — CLI-generated src/generated/ (target=http) + RBAC, Batch, Facets, Export, Geo, Media, executeAndWait, Workflow, Causal
-- apps/react-starter/README.md — CLI-generated src/generated/ (target=bridge) + React 19 hooks + enum labels & VALUE_TYPE_META units
-- apps/vue-starter/README.md — CLI-generated src/generated/ (target=bridge) + 9 Vue 3 composables + enum labels & VALUE_TYPE_META units
-- sdk-scripts/python-polars-quickstart/README.md — CLI-generated generated_sdk/ (AGENTS_PYTHON.md), 16 PropertyTypes, 17 ValueTypes, FilterExpr (27 ops), Polars slices, Time-Series, Geo & Primitives
-- sdk-scripts/java-spring-boot-quickstart/README.md — CLI-generated JDK 17 records (com.loambase.examples.generated, AGENTS_JAVA.md), Spring Boot 3 & standalone client
-- sdk-scripts/java-spring-boot2-quickstart/README.md — CLI-generated JDK 8 POJOs (com.loambase.examples.boot2.generated, AGENTS_JAVA.md) + Boot 2.7 starter
-- sdk-scripts/go-quickstart/README.md — CLI-generated generated/ontology/ (AGENTS_GO.md), zero-dep Go 1.22+, 16 PropertyTypes, 17 ValueTypes, 27 filter ops & 2PC
+- apps/react-starter/README.md — CLI-generated src/generated/ (target=bridge) + React 19 hooks + single & multi-select batch_mark_status actions + enum labels & VALUE_TYPE_META units
+- apps/vue-starter/README.md — CLI-generated src/generated/ (target=bridge) + 9 Vue 3 composables + single & multi-select batch_mark_status actions + enum labels & VALUE_TYPE_META units
+- sdk-scripts/python-polars-quickstart/README.md — CLI-generated generated_sdk/ (AGENTS_PYTHON.md), full Runtime parity: Direct CRUD, Batch Write, Link/Unlink, Metrics, Action & ActionPlan 2PC, DMN/RBAC/Media upload, Polars slices, Time-Series, Geo & Primitives
+- sdk-scripts/java-spring-boot-quickstart/README.md — CLI-generated JDK 17 records (com.loambase.examples.generated, AGENTS_JAVA.md), Spring Boot 3 & standalone client with Direct CRUD/Patch, Batch Write, Link/Unlink, ActionPlan 2PC & DMN/RBAC/Media
+- sdk-scripts/java-spring-boot2-quickstart/README.md — CLI-generated JDK 8 POJOs (com.loambase.examples.boot2.generated, AGENTS_JAVA.md) + Boot 2.7 starter with full CRUD/Patch, Batch Write, ActionPlan 2PC & DMN/RBAC/Media parity
+- sdk-scripts/go-quickstart/README.md — CLI-generated generated/ontology/ (AGENTS_GO.md), zero-dep Go 1.22+, Direct CRUD/Patch, Batch Write, Link/Unlink, ActionPlan 2PC & DMN/RBAC/Media
 - sdk-scripts/go-webhook-worker/README.md — CLI-generated generated/ontology/ + OAuth2 Service Principal Automation Webhook worker
 
 ## Additional Runnable Examples

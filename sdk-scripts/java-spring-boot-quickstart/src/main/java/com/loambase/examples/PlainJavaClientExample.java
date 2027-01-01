@@ -5,6 +5,8 @@ import com.loambase.examples.generated.OntologyClient;
 import com.loambase.examples.generated.actions.TckEquipmentDispatchMaintenanceInput;
 import com.loambase.examples.generated.enums.TckEquipmentStatus;
 import com.loambase.examples.generated.models.TckEquipment;
+import com.loambase.examples.generated.models.TckEquipmentCreateInput;
+import com.loambase.examples.generated.models.TckEquipmentPatch;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.action.ActionResult;
 import com.loambase.osdk.runtime.error.LoambaseException;
@@ -54,6 +56,19 @@ public final class PlainJavaClientExample {
 
         MetricResult metric = adminOntology.tckEquipment().evaluateAvgOeePct();
 
+        // Direct CRUD + sparse patch + cleanup on standalone client
+        adminOntology.tckEquipment().create(TckEquipmentCreateInput.builder()
+                .equipId("EQ-J17-W9")
+                .equipName("Plain Java 写回设备 W9")
+                .status(TckEquipmentStatus.RUNNING)
+                .oeePct(88.0)
+                .build());
+        adminOntology.tckEquipment().update(
+                "EQ-J17-W9",
+                TckEquipmentPatch.builder().status(TckEquipmentStatus.IDLE).oeePct(84.0).build());
+        TckEquipment patched = adminOntology.tckEquipment().getByPrimaryKey("EQ-J17-W9").orElseThrow();
+        adminOntology.tckEquipment().delete("EQ-J17-W9");
+
         TckEquipmentDispatchMaintenanceInput stageInput = new TckEquipmentDispatchMaintenanceInput(
                 "HIGH", "Plain Java client preventive check", new BigDecimal("5000.00"));
         ActionResult staged = adminOntology.tckEquipment()
@@ -83,6 +98,7 @@ public final class PlainJavaClientExample {
         summary.put("queryTotal", page.getTotal());
         summary.put("aggregateGroups", agg.getRecords().size());
         summary.put("avgOeePct", metric.getDoubleValue());
+        summary.put("crudPreservedName", patched.equipName());
         summary.put("committedStatus", committed.getStatus());
         summary.put("ownerPhoneMasked", maskedPage.isMasked(TckEquipment.FIELD_OWNER_PHONE));
         summary.put("ownerEmailMasked", maskedPage.isMasked(TckEquipment.FIELD_OWNER_EMAIL));

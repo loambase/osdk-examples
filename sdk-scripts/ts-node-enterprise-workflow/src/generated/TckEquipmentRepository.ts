@@ -1,5 +1,5 @@
-import { RuntimeRepository, type RuntimeObject, RuntimeQuery, type OntologyClient, type ActionExecuteOptions, type ActionResult, type MetricEvaluationOptions, type MetricResult, type PrimaryKey, type PageResult, type TimeSeriesQueryOptions, type TimeSeriesQueryResult } from "@loambase/osdk-runtime";
-import { type TckEquipment, TckEquipmentObject } from "./TckEquipment.js";
+import { RuntimeRepository, type RuntimeObject, RuntimeQuery, type OntologyClient, type ActionExecuteOptions, type ActionResult, type BatchDeleteOptions, type BatchWriteOptions, type BatchWriteResult, type DeleteOptions, type MetricEvaluationOptions, type MetricResult, type MutationOptions, type MutationResult, type PrimaryKey, type PageResult, type RuntimeCallOptions, type TimeSeriesQueryOptions, type TimeSeriesQueryResult } from "@loambase/osdk-runtime";
+import { type TckEquipment, type TckEquipmentCreateInput, type TckEquipmentUpdateInput, type TckEquipmentUpsertInput, TckEquipmentFields, TckEquipmentObject } from "./TckEquipment.js";
 import type { TckEquipmentBatchMarkStatusInput } from "./action-inputs.js";
 
 /**
@@ -15,6 +15,17 @@ export class TckEquipmentRepository extends RuntimeRepository<TckEquipment> {
         return new TckEquipmentObject(this.client, this.objectTypeName, obj.primaryKey, obj.properties);
     }
 
+    #toWireProps(input: Record<string, unknown>): Record<string, unknown> {
+        const out: Record<string, unknown> = {};
+        const fieldMap = TckEquipmentFields as Record<string, string>;
+        for (const [key, value] of Object.entries(input)) {
+          if (value === undefined) continue;
+          out[fieldMap[key] ?? key] = value;
+        }
+
+        return out;
+    }
+
     query(): TckEquipmentQuery {
         return new TckEquipmentQuery(this.client, this.objectTypeName, (obj) => this.#wrap(obj));
     }
@@ -23,21 +34,57 @@ export class TckEquipmentRepository extends RuntimeRepository<TckEquipment> {
         return this.#wrap(await super.get(primaryKey));
     }
 
-    async create(properties: Omit<TckEquipment, "equipId"> & { equipId?: PrimaryKey }): Promise<TckEquipmentObject> {
-        return this.#wrap(await super.create(properties));
+    async create(properties: TckEquipmentCreateInput, options?: MutationOptions): Promise<TckEquipmentObject> {
+        return this.#wrap(await super.create(this.#toWireProps(properties as Record<string, unknown>), options));
     }
 
-    async update(primaryKey: PrimaryKey, changes: Partial<TckEquipment>): Promise<TckEquipmentObject> {
-        return this.#wrap(await super.update(primaryKey, changes));
+    async update(primaryKey: PrimaryKey, changes: TckEquipmentUpdateInput, options?: MutationOptions): Promise<TckEquipmentObject> {
+        return this.#wrap(await super.update(primaryKey, this.#toWireProps(changes as Record<string, unknown>), options));
     }
 
-    async upsert(properties: TckEquipment & { equipId: PrimaryKey }): Promise<TckEquipmentObject> {
-        return this.#wrap(await super.upsert(properties));
+    async upsert(properties: TckEquipmentUpsertInput, options?: MutationOptions): Promise<TckEquipmentObject> {
+        return this.#wrap(await super.upsert(this.#toWireProps(properties as Record<string, unknown>), options));
+    }
+
+    async delete(primaryKey: PrimaryKey, options?: DeleteOptions): Promise<void> {
+        return super.delete(primaryKey, options);
+    }
+
+    async batchCreate(items: TckEquipmentCreateInput[], options?: BatchWriteOptions): Promise<BatchWriteResult<TckEquipment>> {
+        return super.batchCreate(items.map((item) => this.#toWireProps(item as Record<string, unknown>)), options);
+    }
+
+    async batchUpsert(items: TckEquipmentUpsertInput[], options?: BatchWriteOptions): Promise<BatchWriteResult<TckEquipment>> {
+        return super.batchUpsert(items.map((item) => this.#toWireProps(item as Record<string, unknown>)), options);
+    }
+
+    async batchUpdate(items: Array<{ primaryKey: PrimaryKey; changes: TckEquipmentUpdateInput }>, options?: BatchWriteOptions): Promise<BatchWriteResult<TckEquipment>> {
+        return super.batchUpdate(items.map(({ primaryKey, changes }) => ({ primaryKey, changes: this.#toWireProps(changes as Record<string, unknown>) })), options);
+    }
+
+    async batchDelete(primaryKeys: PrimaryKey[], options?: BatchDeleteOptions): Promise<BatchWriteResult<TckEquipment>> {
+        return super.batchDelete(primaryKeys, options);
     }
 
     async findMany(primaryKeys: PrimaryKey[]): Promise<PageResult<TckEquipmentObject>> {
         const page = await super.findMany(primaryKeys);
         return { ...page, data: page.data.map((obj) => this.#wrap(obj)) };
+    }
+
+    /**
+     * 建立关联：关联维保工单 (equipment_work_orders)
+     * -> tck_work_order
+     */
+    async linkEquipmentWorkOrders(sourcePrimaryKey: PrimaryKey, targetPrimaryKey: PrimaryKey, options?: RuntimeCallOptions): Promise<MutationResult> {
+        return this.link(sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey, options);
+    }
+
+    /**
+     * 解除关联：关联维保工单 (equipment_work_orders)
+     * -x- tck_work_order
+     */
+    async unlinkEquipmentWorkOrders(sourcePrimaryKey: PrimaryKey, targetPrimaryKey: PrimaryKey, options?: RuntimeCallOptions): Promise<MutationResult> {
+        return this.unlink(sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey, options);
     }
 
     /**
@@ -62,6 +109,30 @@ export class TckEquipmentRepository extends RuntimeRepository<TckEquipment> {
      */
     async batchMarkStatus(primaryKeys: PrimaryKey[], parameters?: TckEquipmentBatchMarkStatusInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
         return this.client.action.execute("batch_mark_status", parameters ?? {}, { ...options, onObjects: { objectTypeName: this.objectTypeName, primaryKeys } });
+    }
+
+    /**
+     * 校验：批量变更设备状态 (batch_mark_status)
+     * binding=MULTI_INSTANCE
+     */
+    async validateBatchMarkStatus(primaryKeys: PrimaryKey[], parameters?: TckEquipmentBatchMarkStatusInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
+        return this.client.action.validate("batch_mark_status", parameters ?? {}, { ...options, onObjects: { objectTypeName: this.objectTypeName, primaryKeys } });
+    }
+
+    /**
+     * 预演：批量变更设备状态 (batch_mark_status)
+     * binding=MULTI_INSTANCE
+     */
+    async dryRunBatchMarkStatus(primaryKeys: PrimaryKey[], parameters?: TckEquipmentBatchMarkStatusInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
+        return this.client.action.dryRun("batch_mark_status", parameters ?? {}, { ...options, onObjects: { objectTypeName: this.objectTypeName, primaryKeys } });
+    }
+
+    /**
+     * 暂存：批量变更设备状态 (batch_mark_status)
+     * binding=MULTI_INSTANCE
+     */
+    async stageBatchMarkStatus(primaryKeys: PrimaryKey[], parameters?: TckEquipmentBatchMarkStatusInput, options?: Omit<ActionExecuteOptions, 'onObject' | 'onObjects' | 'objectTypeName'>): Promise<ActionResult> {
+        return this.client.action.stage("batch_mark_status", parameters ?? {}, { ...options, onObjects: { objectTypeName: this.objectTypeName, primaryKeys } });
     }
 
     /** 主轴温度曲线 时序查询 (spindle_temp_ts) */

@@ -3,15 +3,25 @@ package com.loambase.examples;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.loambase.examples.generated.OntologyClient;
+import com.loambase.examples.generated.actions.TckEquipmentBatchMarkStatusInput;
 import com.loambase.examples.generated.actions.TckEquipmentDispatchMaintenanceInput;
 import com.loambase.examples.generated.enums.TckEquipmentStatus;
 import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreInput;
 import com.loambase.examples.generated.functions.CalcEquipmentRiskScoreOutput;
 import com.loambase.examples.generated.models.TckEquipment;
+import com.loambase.examples.generated.models.TckEquipmentCreateInput;
+import com.loambase.examples.generated.models.TckEquipmentPatch;
 import com.loambase.examples.generated.models.TckWorkOrder;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.action.ActionResult;
+import com.loambase.osdk.runtime.action.ActionStagePlanItem;
+import com.loambase.osdk.runtime.action.ActionStagePlanRequest;
+import com.loambase.osdk.runtime.action.ActionStagePlanResult;
 import com.loambase.osdk.runtime.metric.MetricResult;
+import com.loambase.osdk.runtime.mutation.BatchWriteItem;
+import com.loambase.osdk.runtime.mutation.BatchWriteMode;
+import com.loambase.osdk.runtime.mutation.BatchWriteRequest;
+import com.loambase.osdk.runtime.mutation.BatchWriteResult;
 import com.loambase.osdk.runtime.query.AggregateSpec;
 import com.loambase.osdk.runtime.query.FilterExpr;
 import com.loambase.osdk.runtime.query.PageResult;
@@ -19,7 +29,12 @@ import com.loambase.osdk.runtime.query.SortSpec;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesQuery;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesResult;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 
 /**
@@ -91,6 +106,95 @@ public class EquipmentService {
     }
     // #endregion java-timeseries-function
 
+    // #region java-write-crud-batch
+    public Map<String, Object> runGovernedWriteLifecycle(String prefix) {
+        String pk1 = prefix + "1";
+        String pk2 = prefix + "2";
+        String pk3 = prefix + "3";
+        String pk4 = prefix + "4";
+        String pkBad = prefix + "5";
+        String woPk = "WO-" + prefix.replace("EQ-", "") + "1";
+
+        TckEquipmentCreateInput createInput = TckEquipmentCreateInput.builder()
+                .equipId(pk1)
+                .equipName("Java 17 写回测试设备 W1")
+                .status(TckEquipmentStatus.RUNNING)
+                .lineNo(3)
+                .oeePct(86.0)
+                .build();
+        ontology.tckEquipment().create(createInput, "java17-create-" + pk1);
+        TckEquipment created = ontology.tckEquipment().getByPrimaryKey(pk1).orElseThrow();
+
+        TckEquipmentPatch patch = TckEquipmentPatch.builder()
+                .status(TckEquipmentStatus.IDLE)
+                .oeePct(84.0)
+                .build();
+        ontology.tckEquipment().update(pk1, patch, "java17-update-" + pk1);
+        TckEquipment updated = ontology.tckEquipment().getByPrimaryKey(pk1).orElseThrow();
+
+        ontology.tckEquipment().upsert(TckEquipmentCreateInput.builder()
+                .equipId(pk1)
+                .equipName(created.equipName())
+                .status(TckEquipmentStatus.RUNNING)
+                .oeePct(89.0)
+                .build());
+
+        BatchWriteResult<TckEquipment> atomicBatch = ontology.tckEquipment().batchUpsert(
+                Arrays.asList(
+                        TckEquipmentCreateInput.builder()
+                                .equipId(pk2)
+                                .equipName("Java 17 批量设备 W2")
+                                .status(TckEquipmentStatus.RUNNING)
+                                .oeePct(87.0)
+                                .build(),
+                        TckEquipmentCreateInput.builder()
+                                .equipId(pk3)
+                                .equipName("Java 17 批量设备 W3")
+                                .status(TckEquipmentStatus.IDLE)
+                                .oeePct(78.5)
+                                .build()),
+                true);
+
+        Map<String, Object> invalidItem = new LinkedHashMap<>();
+        invalidItem.put(TckEquipment.FIELD_EQUIP_ID, pkBad);
+        invalidItem.put(TckEquipment.FIELD_EQUIP_NAME, "Java 17 越界设备 W5");
+        invalidItem.put(TckEquipment.FIELD_OEE_PCT, 150.0);
+        BatchWriteResult<TckEquipment> partialBatch = ontology.tckEquipment().batchWrite(
+                BatchWriteRequest.builder()
+                        .mode(BatchWriteMode.UPSERT)
+                        .atomic(false)
+                        .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(
+                                pk4,
+                                TckEquipmentCreateInput.builder()
+                                        .equipId(pk4)
+                                        .equipName("Java 17 局部成功设备 W4")
+                                        .status(TckEquipmentStatus.RUNNING)
+                                        .oeePct(84.5)
+                                        .build()))
+                        .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(pkBad, invalidItem))
+                        .build());
+
+        ontology.tckEquipment().linkEquipmentWorkOrders(pk1, woPk);
+        PageResult<TckWorkOrder> linkedOrders = ontology.tckEquipment().traverseEquipmentWorkOrders(pk1);
+        ontology.tckEquipment().unlinkEquipmentWorkOrders(pk1, woPk);
+
+        ontology.tckEquipment().batchDelete(Arrays.asList(pk2, pk3, pk4), true);
+        ontology.tckEquipment().delete(pk1);
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("createdEquipId", created.equipId());
+        summary.put("updatedStatus", updated.status());
+        summary.put("updatedOeePct", updated.oeePct());
+        summary.put("preservedEquipName", updated.equipName());
+        summary.put("atomicSucceeded", atomicBatch.getSucceededCount());
+        summary.put("partialSucceeded", partialBatch.getSucceededCount());
+        summary.put("partialFailed", partialBatch.getFailedCount());
+        summary.put("linkedCount", linkedOrders.getRecords().size());
+        summary.put("linkedWoId", linkedOrders.getRecords().isEmpty() ? null : linkedOrders.getRecords().get(0).woId());
+        return summary;
+    }
+    // #endregion java-write-crud-batch
+
     // #region java-action-2pc
     public ActionResult dispatchMaintenance(String equipId, String priority, String reason, String idempotencyKey) {
         TckEquipmentDispatchMaintenanceInput input =
@@ -107,4 +211,73 @@ public class EquipmentService {
         return ontology.actions().rollback(staged.getRunId());
     }
     // #endregion java-action-2pc
+
+    // #region java-action-plan-media
+    public ActionResult batchMarkEquipmentStatus(List<String> equipIds, String targetStatus, String idempotencyKey) {
+        return ontology.tckEquipment().executeBatchMarkStatus(
+                equipIds,
+                new TckEquipmentBatchMarkStatusInput(targetStatus),
+                idempotencyKey);
+    }
+
+    public ActionStagePlanResult stageAndCommitPlan(String idempotencyKey) {
+        ActionStagePlanRequest planReq = ActionStagePlanRequest.builder()
+                .planName("java17-preventive-plan")
+                .idempotencyKey(idempotencyKey)
+                .addAction(ActionStagePlanItem.builder()
+                        .objectName(TckEquipment.OBJECT_NAME)
+                        .actionName("dispatch_maintenance")
+                        .primaryKeyValue("EQ-001")
+                        .input(new TckEquipmentDispatchMaintenanceInput("MEDIUM", "ActionPlan commit step", new BigDecimal("3000.00")))
+                        .build())
+                .addAction(ActionStagePlanItem.builder()
+                        .objectName(TckEquipment.OBJECT_NAME)
+                        .actionName("batch_mark_status")
+                        .primaryKeyValues(Arrays.asList("EQ-001", "EQ-002"))
+                        .input(new TckEquipmentBatchMarkStatusInput("IDLE"))
+                        .build())
+                .build();
+        ActionStagePlanResult staged = ontology.actions().stagePlan(planReq);
+        return ontology.actions().commitPlan(staged.getStageId());
+    }
+
+    public ActionStagePlanResult stageAndRollbackPlan(String idempotencyKey) {
+        ActionStagePlanRequest planReq = ActionStagePlanRequest.builder()
+                .planName("java17-rollback-plan")
+                .idempotencyKey(idempotencyKey)
+                .addAction(ActionStagePlanItem.builder()
+                        .objectName(TckEquipment.OBJECT_NAME)
+                        .actionName("dispatch_maintenance")
+                        .primaryKeyValue("EQ-002")
+                        .input(new TckEquipmentDispatchMaintenanceInput("LOW", "ActionPlan rollback step", new BigDecimal("1500.00")))
+                        .build())
+                .build();
+        ActionStagePlanResult staged = ontology.actions().stagePlan(planReq);
+        return ontology.actions().rollbackPlan(staged.getStageId(), "demo rollback");
+    }
+
+    public Map<String, Object> evaluateTier2GovernanceAndMedia(String equipId) {
+        Map<String, Object> dmn = ontology.decision().evaluate(
+                "equip_overheat_guard",
+                Collections.singletonMap("input", Collections.singletonMap("spindleTempC", 82.0)));
+        boolean canWrite = ontology.permissions().can("OBJECT", TckEquipment.OBJECT_NAME, "WRITE");
+        Map<String, Object> uploaded = ontology.media().upload(
+                TckEquipment.OBJECT_NAME,
+                equipId,
+                TckEquipment.FIELD_MANUAL_DOC,
+                "java17-check.txt",
+                "Java17 media check".getBytes(StandardCharsets.UTF_8),
+                "text/plain",
+                "Java 17 quickstart check");
+        String bindingId = String.valueOf(uploaded.get("bindingId"));
+        ontology.media().unbind(TckEquipment.OBJECT_NAME, equipId, bindingId);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("dmnVerdict", dmn.get("verdict"));
+        out.put("canWriteEquipment", canWrite);
+        out.put("uploadedAssetId", uploaded.get("assetId"));
+        out.put("uploadedBindingId", bindingId);
+        return out;
+    }
+    // #endregion java-action-plan-media
 }

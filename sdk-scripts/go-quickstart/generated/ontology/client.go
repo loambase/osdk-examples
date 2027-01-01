@@ -5,6 +5,7 @@ package ontology
 import (
 	"context"
 	"encoding/json"
+	"sort"
 
 	osdk "github.com/loambase/loambase-osdk-go"
 )
@@ -44,9 +45,82 @@ func (c *OntologyClient) TckEquipment() *osdk.ObjectSet[TckEquipment] {
 	return osdk.NewObjectSet[TckEquipment](c.raw, "tck_equipment")
 }
 
+// CreateTckEquipment creates a new tck_equipment instance.
+func (c *OntologyClient) CreateTckEquipment(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Create(ctx, input, opts...)
+}
+
+// UpdateTckEquipment partially updates a tck_equipment instance by primary key.
+func (c *OntologyClient) UpdateTckEquipment(ctx context.Context, primaryKey string, patch *TckEquipmentPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Update(ctx, primaryKey, patch, opts...)
+}
+
+// UpsertTckEquipment creates or updates a tck_equipment instance.
+func (c *OntologyClient) UpsertTckEquipment(ctx context.Context, input TckEquipmentCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Upsert(ctx, input.PrimaryKeyValue(), input, opts...)
+}
+
+// DeleteTckEquipment deletes a tck_equipment instance by primary key.
+func (c *OntologyClient) DeleteTckEquipment(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckEquipment], error) {
+	return c.TckEquipment().Delete(ctx, primaryKey, opts...)
+}
+
+// BatchCreateTckEquipment creates multiple tck_equipment instances via governed batch write.
+func (c *OntologyClient) BatchCreateTckEquipment(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	payloads := make([]any, len(items))
+	for i, item := range items {
+		payloads[i] = item
+	}
+	return c.TckEquipment().BatchCreate(ctx, payloads, atomic, opts...)
+}
+
+// BatchUpsertTckEquipment upserts multiple tck_equipment instances via governed batch write.
+func (c *OntologyClient) BatchUpsertTckEquipment(ctx context.Context, items []TckEquipmentCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	batchItems := make([]osdk.BatchWriteItem, len(items))
+	for i, item := range items {
+		batchItems[i] = osdk.BatchWriteItem{
+			PrimaryKeyValue: item.PrimaryKeyValue(),
+			Properties:      item,
+		}
+	}
+	return c.TckEquipment().BatchUpsert(ctx, batchItems, atomic, opts...)
+}
+
+// BatchUpdateTckEquipment partially updates multiple tck_equipment instances via governed batch write.
+func (c *OntologyClient) BatchUpdateTckEquipment(ctx context.Context, patches map[string]*TckEquipmentPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	keys := make([]string, 0, len(patches))
+	for pk := range patches {
+		keys = append(keys, pk)
+	}
+	sort.Strings(keys)
+	batchItems := make([]osdk.BatchWriteItem, 0, len(keys))
+	for _, pk := range keys {
+		batchItems = append(batchItems, osdk.BatchWriteItem{
+			PrimaryKeyValue: pk,
+			Properties:      patches[pk],
+		})
+	}
+	return c.TckEquipment().BatchUpdate(ctx, batchItems, atomic, opts...)
+}
+
+// BatchDeleteTckEquipment deletes multiple tck_equipment instances by primary key via governed batch write.
+func (c *OntologyClient) BatchDeleteTckEquipment(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckEquipment], error) {
+	return c.TckEquipment().BatchDelete(ctx, primaryKeys, atomic, opts...)
+}
+
 // TraverseTckEquipmentEquipmentWorkOrders traverses link equipment_work_orders -> tck_work_order.
 func (c *OntologyClient) TraverseTckEquipmentEquipmentWorkOrders(ctx context.Context, primaryKey string) (*osdk.PageResult[TckWorkOrder], error) {
 	return osdk.Traverse[TckWorkOrder](ctx, c.TckEquipment(), "equipment_work_orders", primaryKey)
+}
+
+// LinkTckEquipmentEquipmentWorkOrders links sourcePrimaryKey to targetPrimaryKey via link equipment_work_orders.
+func (c *OntologyClient) LinkTckEquipmentEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return c.TckEquipment().Link(ctx, sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey)
+}
+
+// UnlinkTckEquipmentEquipmentWorkOrders removes link equipment_work_orders between sourcePrimaryKey and targetPrimaryKey.
+func (c *OntologyClient) UnlinkTckEquipmentEquipmentWorkOrders(ctx context.Context, sourcePrimaryKey, targetPrimaryKey string) (*osdk.MutationResult[map[string]any], error) {
+	return c.TckEquipment().Unlink(ctx, sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey)
 }
 
 // QueryTckEquipmentSpindleTempTs queries the spindle_temp_ts Time-Series Property on tck_equipment.
@@ -229,6 +303,69 @@ func (m *TckEquipmentMetrics) AvgOeePct(ctx context.Context, opts *osdk.MetricQu
 // TckWorkOrder returns a typed ObjectSet for tck_work_order.
 func (c *OntologyClient) TckWorkOrder() *osdk.ObjectSet[TckWorkOrder] {
 	return osdk.NewObjectSet[TckWorkOrder](c.raw, "tck_work_order")
+}
+
+// CreateTckWorkOrder creates a new tck_work_order instance.
+func (c *OntologyClient) CreateTckWorkOrder(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Create(ctx, input, opts...)
+}
+
+// UpdateTckWorkOrder partially updates a tck_work_order instance by primary key.
+func (c *OntologyClient) UpdateTckWorkOrder(ctx context.Context, primaryKey string, patch *TckWorkOrderPatch, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Update(ctx, primaryKey, patch, opts...)
+}
+
+// UpsertTckWorkOrder creates or updates a tck_work_order instance.
+func (c *OntologyClient) UpsertTckWorkOrder(ctx context.Context, input TckWorkOrderCreateInput, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Upsert(ctx, input.PrimaryKeyValue(), input, opts...)
+}
+
+// DeleteTckWorkOrder deletes a tck_work_order instance by primary key.
+func (c *OntologyClient) DeleteTckWorkOrder(ctx context.Context, primaryKey string, opts ...osdk.MutationOption) (*osdk.MutationResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().Delete(ctx, primaryKey, opts...)
+}
+
+// BatchCreateTckWorkOrder creates multiple tck_work_order instances via governed batch write.
+func (c *OntologyClient) BatchCreateTckWorkOrder(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	payloads := make([]any, len(items))
+	for i, item := range items {
+		payloads[i] = item
+	}
+	return c.TckWorkOrder().BatchCreate(ctx, payloads, atomic, opts...)
+}
+
+// BatchUpsertTckWorkOrder upserts multiple tck_work_order instances via governed batch write.
+func (c *OntologyClient) BatchUpsertTckWorkOrder(ctx context.Context, items []TckWorkOrderCreateInput, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	batchItems := make([]osdk.BatchWriteItem, len(items))
+	for i, item := range items {
+		batchItems[i] = osdk.BatchWriteItem{
+			PrimaryKeyValue: item.PrimaryKeyValue(),
+			Properties:      item,
+		}
+	}
+	return c.TckWorkOrder().BatchUpsert(ctx, batchItems, atomic, opts...)
+}
+
+// BatchUpdateTckWorkOrder partially updates multiple tck_work_order instances via governed batch write.
+func (c *OntologyClient) BatchUpdateTckWorkOrder(ctx context.Context, patches map[string]*TckWorkOrderPatch, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	keys := make([]string, 0, len(patches))
+	for pk := range patches {
+		keys = append(keys, pk)
+	}
+	sort.Strings(keys)
+	batchItems := make([]osdk.BatchWriteItem, 0, len(keys))
+	for _, pk := range keys {
+		batchItems = append(batchItems, osdk.BatchWriteItem{
+			PrimaryKeyValue: pk,
+			Properties:      patches[pk],
+		})
+	}
+	return c.TckWorkOrder().BatchUpdate(ctx, batchItems, atomic, opts...)
+}
+
+// BatchDeleteTckWorkOrder deletes multiple tck_work_order instances by primary key via governed batch write.
+func (c *OntologyClient) BatchDeleteTckWorkOrder(ctx context.Context, primaryKeys []string, atomic bool, opts ...osdk.MutationOption) (*osdk.BatchWriteResult[TckWorkOrder], error) {
+	return c.TckWorkOrder().BatchDelete(ctx, primaryKeys, atomic, opts...)
 }
 
 // Functions returns typed wrappers for Hosted Ontology Functions.

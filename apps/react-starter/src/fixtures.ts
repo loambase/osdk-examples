@@ -93,7 +93,10 @@ export const REACT_STARTER_FIXTURES: LoambaseFixtureSet = {
     globalRoles: ['WS_ADMIN'],
     permissions: {
       OBJECT: { tck_equipment: ['READ', 'WRITE'], tck_work_order: ['READ'] },
-      ACTION: { 'tck_equipment.dispatch_maintenance': ['EXECUTE'] },
+      ACTION: {
+        'tck_equipment.dispatch_maintenance': ['EXECUTE'],
+        'tck_equipment.batch_mark_status': ['EXECUTE'],
+      },
     },
   },
   objects: {

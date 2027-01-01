@@ -18,11 +18,13 @@ import {
   type CalcEquipmentRiskScoreInput,
   type CalcEquipmentRiskScoreOutput,
   type TckEquipment,
+  type TckEquipmentBatchMarkStatusInput,
   type TckEquipmentDispatchMaintenanceInput,
   type TckWorkOrder,
 } from './generated/index.js';
 
 const statusFilter = ref<'ALL' | 'RUNNING' | 'FAULT'>('ALL');
+const selectedIds = ref<string[]>([]);
 const queryOptions = computed(() =>
   statusFilter.value === 'ALL'
     ? { page: 1, pageSize: 20 }
@@ -74,7 +76,7 @@ const {
   submitting,
   lastResult,
   run: runAction,
-} = useOntologyAction<TckEquipmentDispatchMaintenanceInput>({
+} = useOntologyAction({
   invalidateObjects: ['tck_equipment'],
 });
 
@@ -89,12 +91,32 @@ const latestTemp = computed(() => {
   return pts.length > 0 ? pts[pts.length - 1]?.value : undefined;
 });
 
+const allSelected = computed(
+  () => records.value.length > 0 && selectedIds.value.length === records.value.length,
+);
+
+function toggleRowSelection(equipId: string): void {
+  if (selectedIds.value.includes(equipId)) {
+    selectedIds.value = selectedIds.value.filter((id) => id !== equipId);
+  } else {
+    selectedIds.value = [...selectedIds.value, equipId];
+  }
+}
+
+function toggleSelectAll(): void {
+  if (allSelected.value) {
+    selectedIds.value = [];
+  } else {
+    selectedIds.value = records.value.map((r) => r.equip_id);
+  }
+}
+
 async function evaluateRisk(): Promise<void> {
   await runRiskScore({ equipId: 'EQ-002', windowHours: 24 });
 }
 
 async function dispatchMaintenance(row: TckEquipment): Promise<void> {
-  await runAction('tck_equipment', 'dispatch_maintenance', {
+  await runAction<TckEquipmentDispatchMaintenanceInput>('tck_equipment', 'dispatch_maintenance', {
     primaryKeyValue: row.equip_id,
     idempotencyKey: `vue-starter-${row.equip_id}`,
     input: {
@@ -104,6 +126,18 @@ async function dispatchMaintenance(row: TckEquipment): Promise<void> {
     },
   });
 }
+
+async function batchMarkIdle(): Promise<void> {
+  if (selectedIds.value.length === 0) return;
+  await runAction<TckEquipmentBatchMarkStatusInput>('tck_equipment', 'batch_mark_status', {
+    primaryKeyValues: selectedIds.value,
+    idempotencyKey: `vue-starter-batch-${selectedIds.value.join('-')}`,
+    input: {
+      target_status: 'IDLE',
+    },
+  });
+  selectedIds.value = [];
+}
 </script>
 
 <template>
@@ -112,7 +146,7 @@ async function dispatchMaintenance(row: TckEquipment): Promise<void> {
       <div>
         <h1>Loambase OSDK · Vue 3 Starter</h1>
         <p class="subtitle">
-          CLI-Generated Bridge Types · Query · Derived Metric · Time-Series · Function · Action 2PC · RBAC &amp; CLS
+          CLI-Generated Bridge Types · Query · Derived Metric · Time-Series · Function · Single &amp; Batch Actions · RBAC &amp; CLS
         </p>
       </div>
       <div class="controls">
@@ -126,6 +160,14 @@ async function dispatchMaintenance(row: TckEquipment): Promise<void> {
         </button>
         <button type="button" :disabled="scoring" @click="evaluateRisk">
           {{ scoring ? 'Scoring...' : 'Run Risk Function' }}
+        </button>
+        <button
+          type="button"
+          class="btn-action"
+          :disabled="submitting || selectedIds.length === 0 || !can('ACTION', 'tck_equipment.batch_mark_status', 'EXECUTE')"
+          @click="batchMarkIdle"
+        >
+          Batch Mark IDLE ({{ selectedIds.length }})
         </button>
       </div>
     </header>
@@ -161,6 +203,14 @@ async function dispatchMaintenance(row: TckEquipment): Promise<void> {
       <table class="table">
         <thead>
           <tr>
+            <th>
+              <input
+                type="checkbox"
+                aria-label="Select all equipment"
+                :checked="allSelected"
+                @change="toggleSelectAll"
+              />
+            </th>
             <th>Equip ID</th>
             <th>Name</th>
             <th>Status</th>
@@ -173,6 +223,14 @@ async function dispatchMaintenance(row: TckEquipment): Promise<void> {
         </thead>
         <tbody>
           <tr v-for="row in records" :key="row.equip_id">
+            <td>
+              <input
+                type="checkbox"
+                :aria-label="`Select ${row.equip_id}`"
+                :checked="selectedIds.includes(row.equip_id)"
+                @change="toggleRowSelection(row.equip_id)"
+              />
+            </td>
             <td><code>{{ row.equip_id }}</code></td>
             <td>{{ row.equip_name }}</td>
             <td>

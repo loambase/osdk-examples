@@ -2,10 +2,19 @@
 package com.loambase.examples.generated.repositories;
 
 import com.loambase.examples.generated.models.TckWorkOrder;
+import com.loambase.examples.generated.models.TckWorkOrderCreateInput;
+import com.loambase.examples.generated.models.TckWorkOrderPatch;
 import com.loambase.osdk.runtime.LoambaseClient;
+import com.loambase.osdk.runtime.mutation.BatchWriteItem;
+import com.loambase.osdk.runtime.mutation.BatchWriteRequest;
+import com.loambase.osdk.runtime.mutation.BatchWriteResult;
+import com.loambase.osdk.runtime.mutation.DeleteOptions;
+import com.loambase.osdk.runtime.mutation.MutationResult;
 import com.loambase.osdk.runtime.query.ObjectSet;
 import com.loambase.osdk.runtime.query.PageResult;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -41,5 +50,87 @@ public final class TckWorkOrderRepository {
 
     public long count() {
         return query().count();
+    }
+
+    public MutationResult<TckWorkOrder> create(TckWorkOrderCreateInput input) {
+        return query().create(input);
+    }
+
+    public MutationResult<TckWorkOrder> create(TckWorkOrderCreateInput input, String idempotencyKey) {
+        return query().create(input, idempotencyKey);
+    }
+
+    public MutationResult<TckWorkOrder> update(String primaryKey, TckWorkOrderPatch patch) {
+        return query().update(primaryKey, patch);
+    }
+
+    public MutationResult<TckWorkOrder> update(String primaryKey, TckWorkOrderPatch patch, String idempotencyKey) {
+        return query().update(primaryKey, patch, idempotencyKey);
+    }
+
+    public MutationResult<TckWorkOrder> upsert(TckWorkOrderCreateInput input) {
+        return query().upsert(extractPrimaryKey(input), input, null);
+    }
+
+    public MutationResult<TckWorkOrder> upsert(String primaryKey, TckWorkOrderCreateInput input, String idempotencyKey) {
+        return query().upsert(primaryKey, input, idempotencyKey);
+    }
+
+    public MutationResult<TckWorkOrder> delete(String primaryKey) {
+        return query().delete(primaryKey);
+    }
+
+    public MutationResult<TckWorkOrder> delete(String primaryKey, DeleteOptions options) {
+        return query().delete(primaryKey, options);
+    }
+
+    public BatchWriteResult<TckWorkOrder> batchCreate(List<TckWorkOrderCreateInput> items, boolean atomic) {
+        return query().batchCreate(items, atomic);
+    }
+
+    public BatchWriteResult<TckWorkOrder> batchUpsert(List<TckWorkOrderCreateInput> items, boolean atomic) {
+        List<BatchWriteItem> batchItems = new ArrayList<BatchWriteItem>();
+        if (items != null) {
+            for (TckWorkOrderCreateInput item : items) {
+                if (item == null) {
+                    continue;
+                }
+                String pk = extractPrimaryKey(item);
+                if (pk != null && !pk.trim().isEmpty()) {
+                    batchItems.add(BatchWriteItem.ofPrimaryKeyAndProperties(pk, item));
+                } else {
+                    batchItems.add(BatchWriteItem.ofProperties(item));
+                }
+            }
+        }
+        return query().batchUpsert(batchItems, atomic);
+    }
+
+    public BatchWriteResult<TckWorkOrder> batchUpdate(Map<String, TckWorkOrderPatch> patchesByPk, boolean atomic) {
+        List<BatchWriteItem> batchItems = new ArrayList<BatchWriteItem>();
+        if (patchesByPk != null) {
+            for (Map.Entry<String, TckWorkOrderPatch> entry : patchesByPk.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    batchItems.add(BatchWriteItem.ofPrimaryKeyAndProperties(entry.getKey(), entry.getValue()));
+                }
+            }
+        }
+        return query().batchUpdate(batchItems, atomic);
+    }
+
+    public BatchWriteResult<TckWorkOrder> batchDelete(List<String> primaryKeys, boolean atomic) {
+        return query().batchDelete(primaryKeys, atomic);
+    }
+
+    public BatchWriteResult<TckWorkOrder> batchWrite(BatchWriteRequest req) {
+        return query().batchWrite(req);
+    }
+
+    private static String extractPrimaryKey(TckWorkOrderCreateInput input) {
+        if (input == null) {
+            return null;
+        }
+        Object pkVal = input.woId();
+        return pkVal == null ? null : String.valueOf(pkVal);
     }
 }

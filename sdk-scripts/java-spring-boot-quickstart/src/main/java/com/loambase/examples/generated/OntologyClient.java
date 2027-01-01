@@ -8,10 +8,14 @@ import com.loambase.examples.generated.repositories.TckEquipmentRepository;
 import com.loambase.examples.generated.repositories.TckWorkOrderRepository;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.action.ActionClient;
+import com.loambase.osdk.runtime.decision.DecisionClient;
 import com.loambase.osdk.runtime.function.FunctionClient;
 import com.loambase.osdk.runtime.function.FunctionResult;
+import com.loambase.osdk.runtime.media.MediaClient;
 import com.loambase.osdk.runtime.metric.MetricClient;
+import com.loambase.osdk.runtime.permissions.PermissionsClient;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesClient;
+import com.loambase.osdk.runtime.workflow.WorkflowClient;
 import java.util.Map;
 
 /**
@@ -58,6 +62,22 @@ public final class OntologyClient {
 
     public TimeSeriesClient timeSeries() {
         return client.timeSeries();
+    }
+
+    public DecisionClient decision() {
+        return client.decision();
+    }
+
+    public WorkflowClient workflow() {
+        return client.workflow();
+    }
+
+    public MediaClient media() {
+        return client.media();
+    }
+
+    public PermissionsClient permissions() {
+        return client.permissions();
     }
 
     public TckEquipmentRepository tckEquipment() {

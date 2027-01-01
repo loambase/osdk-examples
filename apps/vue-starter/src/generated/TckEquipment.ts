@@ -164,6 +164,163 @@ export interface TckEquipment extends Record<string, unknown> {
     twin_portal_url?: SysUrl;
 }
 
+/** 产线设备台账 可写存储属性（已自动排除只读/派生/时序属性） */
+export interface TckEquipmentWritableProperties {
+    /**
+     * 设备编码 (equip_id)
+     * [type=STRING]
+     */
+    equip_id: string;
+    /**
+     * 设备名称 (equip_name)
+     * [type=STRING]
+     */
+    equip_name: string;
+    /**
+     * 运行状态 (status)
+     * [type=STRING]
+     */
+    status?: "RUNNING" | "IDLE" | "FAULT";
+    /**
+     * 维护说明 (notes_rich)
+     * [type=RICH_TEXT]
+     */
+    notes_rich?: string;
+    /**
+     * 产线编号 (line_no)
+     * [type=INTEGER]
+     */
+    line_no?: number;
+    /**
+     * 累计周期数 (cycle_count)
+     * [type=LONG]
+     */
+    cycle_count?: number;
+    /**
+     * 综合效率 (oee_pct)
+     * [type=DOUBLE]
+     */
+    oee_pct?: SysPercent0100;
+    /**
+     * 不良率 (PPM) (defect_rate_ppm)
+     * [type=DOUBLE]
+     */
+    defect_rate_ppm?: SysPpm;
+    /**
+     * 单件节拍时长 (秒) (cycle_time_sec)
+     * [type=DOUBLE]
+     */
+    cycle_time_sec?: SysDurationSec;
+    /**
+     * 主轴行程尺寸 (mm) (spindle_length_mm)
+     * [type=DOUBLE]
+     */
+    spindle_length_mm?: SysLengthMm;
+    /**
+     * 整机重量 (kg) (machine_mass_kg)
+     * [type=DOUBLE]
+     */
+    machine_mass_kg?: SysMassKg;
+    /**
+     * 安装纬度 (WGS84) (install_lat)
+     * [type=DOUBLE]
+     */
+    install_lat?: SysGeoLat;
+    /**
+     * 安装经度 (WGS84) (install_lon)
+     * [type=DOUBLE]
+     */
+    install_lon?: SysGeoLon;
+    /**
+     * 主轴额定扭矩 (N·m) (spindle_torque_nm)
+     * 工作空间自定义物理量纲 ValueType 示例
+     * [type=DOUBLE]
+     */
+    spindle_torque_nm?: MfgTorqueNm;
+    /**
+     * 单台资产价值 (CNY) (unit_cost_cny)
+     * [type=DECIMAL]
+     */
+    unit_cost_cny?: SysCurrencyCny;
+    /**
+     * 进口报关单价 (USD) (import_price_usd)
+     * [type=DECIMAL]
+     */
+    import_price_usd?: SysCurrencyUsd;
+    /**
+     * 是否瓶颈设备 (is_critical)
+     * [type=BOOLEAN]
+     */
+    is_critical?: boolean;
+    /**
+     * 投产日期 (commissioned_date)
+     * [type=DATE]
+     */
+    commissioned_date?: string;
+    /**
+     * 最近心跳时间 (last_heartbeat_at)
+     * [type=TIMESTAMP]
+     */
+    last_heartbeat_at?: string;
+    /**
+     * 标签列表 (tags)
+     * [type=ARRAY]
+     */
+    tags?: unknown[];
+    /**
+     * 扩展规格 (spec_payload)
+     * [type=STRUCT]
+     */
+    spec_payload?: Record<string, unknown>;
+    /**
+     * 车间坐标 (location_point)
+     * [type=GEOPOINT]
+     */
+    location_point?: { type: "Point"; coordinates: [number, number] };
+    /**
+     * 安全围栏 (safety_zone)
+     * [type=GEOSHAPE]
+     */
+    safety_zone?: { type: "Polygon" | "MultiPolygon" | "LineString" | "Point"; coordinates: unknown };
+    /**
+     * 操作手册 (manual_doc)
+     * [type=MEDIA_REF]
+     */
+    manual_doc?: string;
+    /**
+     * 巡检照片集 (inspection_photos)
+     * [type=MEDIA_LIST]
+     */
+    inspection_photos?: string[];
+    /**
+     * 负责人电话 (owner_phone)
+     * [type=STRING, PII]
+     */
+    owner_phone?: SysPhoneCn;
+    /**
+     * 负责人邮箱 (owner_email)
+     * [type=STRING, PII]
+     */
+    owner_email?: SysEmail;
+    /**
+     * 操作员身份证号 (operator_id_card)
+     * [type=STRING, PII]
+     */
+    operator_id_card?: SysCnIdCard;
+    /**
+     * 数字孪生看板链接 (twin_portal_url)
+     * [type=STRING]
+     */
+    twin_portal_url?: SysUrl;
+}
+
+/** 产线设备台账 创建入参（主键可选，仅包含可写存储属性） */
+export type TckEquipmentCreateInput = Omit<TckEquipmentWritableProperties, "equip_id"> & { equip_id?: string | number };
+/** 产线设备台账 更新入参（禁止修改主键及只读/派生/时序属性） */
+export type TckEquipmentUpdateInput = Partial<Omit<TckEquipmentWritableProperties, "equip_id">>;
+/** 产线设备台账 幂等写入入参（必须提供主键，仅包含可写存储属性） */
+export type TckEquipmentUpsertInput = Partial<TckEquipmentWritableProperties> & { equip_id: string | number };
+
 /** 产线设备台账 属性线名映射常量 */
 export const TckEquipmentFields = {
   equip_id: "equip_id",

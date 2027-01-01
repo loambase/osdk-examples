@@ -4,18 +4,27 @@ package com.loambase.examples.boot2.generated.repositories;
 import com.loambase.examples.boot2.generated.actions.TckEquipmentBatchMarkStatusInput;
 import com.loambase.examples.boot2.generated.actions.TckEquipmentDispatchMaintenanceInput;
 import com.loambase.examples.boot2.generated.models.TckEquipment;
+import com.loambase.examples.boot2.generated.models.TckEquipmentCreateInput;
+import com.loambase.examples.boot2.generated.models.TckEquipmentPatch;
 import com.loambase.examples.boot2.generated.models.TckWorkOrder;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.action.ActionRequest;
 import com.loambase.osdk.runtime.action.ActionResult;
 import com.loambase.osdk.runtime.metric.MetricResult;
+import com.loambase.osdk.runtime.mutation.BatchWriteItem;
+import com.loambase.osdk.runtime.mutation.BatchWriteRequest;
+import com.loambase.osdk.runtime.mutation.BatchWriteResult;
+import com.loambase.osdk.runtime.mutation.DeleteOptions;
+import com.loambase.osdk.runtime.mutation.MutationResult;
 import com.loambase.osdk.runtime.query.FilterExpr;
 import com.loambase.osdk.runtime.query.ObjectSet;
 import com.loambase.osdk.runtime.query.PageResult;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesQuery;
 import com.loambase.osdk.runtime.timeseries.TimeSeriesResult;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -53,6 +62,88 @@ public final class TckEquipmentRepository {
         return query().count();
     }
 
+    public MutationResult<TckEquipment> create(TckEquipmentCreateInput input) {
+        return query().create(input);
+    }
+
+    public MutationResult<TckEquipment> create(TckEquipmentCreateInput input, String idempotencyKey) {
+        return query().create(input, idempotencyKey);
+    }
+
+    public MutationResult<TckEquipment> update(String primaryKey, TckEquipmentPatch patch) {
+        return query().update(primaryKey, patch);
+    }
+
+    public MutationResult<TckEquipment> update(String primaryKey, TckEquipmentPatch patch, String idempotencyKey) {
+        return query().update(primaryKey, patch, idempotencyKey);
+    }
+
+    public MutationResult<TckEquipment> upsert(TckEquipmentCreateInput input) {
+        return query().upsert(extractPrimaryKey(input), input, null);
+    }
+
+    public MutationResult<TckEquipment> upsert(String primaryKey, TckEquipmentCreateInput input, String idempotencyKey) {
+        return query().upsert(primaryKey, input, idempotencyKey);
+    }
+
+    public MutationResult<TckEquipment> delete(String primaryKey) {
+        return query().delete(primaryKey);
+    }
+
+    public MutationResult<TckEquipment> delete(String primaryKey, DeleteOptions options) {
+        return query().delete(primaryKey, options);
+    }
+
+    public BatchWriteResult<TckEquipment> batchCreate(List<TckEquipmentCreateInput> items, boolean atomic) {
+        return query().batchCreate(items, atomic);
+    }
+
+    public BatchWriteResult<TckEquipment> batchUpsert(List<TckEquipmentCreateInput> items, boolean atomic) {
+        List<BatchWriteItem> batchItems = new ArrayList<BatchWriteItem>();
+        if (items != null) {
+            for (TckEquipmentCreateInput item : items) {
+                if (item == null) {
+                    continue;
+                }
+                String pk = extractPrimaryKey(item);
+                if (pk != null && !pk.trim().isEmpty()) {
+                    batchItems.add(BatchWriteItem.ofPrimaryKeyAndProperties(pk, item));
+                } else {
+                    batchItems.add(BatchWriteItem.ofProperties(item));
+                }
+            }
+        }
+        return query().batchUpsert(batchItems, atomic);
+    }
+
+    public BatchWriteResult<TckEquipment> batchUpdate(Map<String, TckEquipmentPatch> patchesByPk, boolean atomic) {
+        List<BatchWriteItem> batchItems = new ArrayList<BatchWriteItem>();
+        if (patchesByPk != null) {
+            for (Map.Entry<String, TckEquipmentPatch> entry : patchesByPk.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    batchItems.add(BatchWriteItem.ofPrimaryKeyAndProperties(entry.getKey(), entry.getValue()));
+                }
+            }
+        }
+        return query().batchUpdate(batchItems, atomic);
+    }
+
+    public BatchWriteResult<TckEquipment> batchDelete(List<String> primaryKeys, boolean atomic) {
+        return query().batchDelete(primaryKeys, atomic);
+    }
+
+    public BatchWriteResult<TckEquipment> batchWrite(BatchWriteRequest req) {
+        return query().batchWrite(req);
+    }
+
+    private static String extractPrimaryKey(TckEquipmentCreateInput input) {
+        if (input == null) {
+            return null;
+        }
+        Object pkVal = input.getEquipId();
+        return pkVal == null ? null : String.valueOf(pkVal);
+    }
+
     public PageResult<TckWorkOrder> traverseEquipmentWorkOrders(String primaryKeyValue) {
         return query().primaryKey(primaryKeyValue).traverse("equipment_work_orders", TckWorkOrder.class);
     }
@@ -60,6 +151,14 @@ public final class TckEquipmentRepository {
     public PageResult<TckWorkOrder> traverseEquipmentWorkOrders(
             String primaryKeyValue, FilterExpr filter, Integer limit, Integer offset) {
         return query().primaryKey(primaryKeyValue).traverse("equipment_work_orders", TckWorkOrder.class, filter, limit, offset);
+    }
+
+    public MutationResult<Map<String, Object>> linkEquipmentWorkOrders(String sourcePrimaryKey, String targetPrimaryKey) {
+        return query().link(sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey);
+    }
+
+    public MutationResult<Map<String, Object>> unlinkEquipmentWorkOrders(String sourcePrimaryKey, String targetPrimaryKey) {
+        return query().unlink(sourcePrimaryKey, "equipment_work_orders", targetPrimaryKey);
     }
 
     public TimeSeriesResult querySpindleTempTs(TimeSeriesQuery query) {
@@ -167,6 +266,19 @@ public final class TckEquipmentRepository {
                 .build());
     }
 
+    public ActionResult validateBatchMarkStatus(List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input) {
+        return validateBatchMarkStatus(primaryKeyValues, input, null);
+    }
+
+    public ActionResult validateBatchMarkStatus(
+            List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input, String idempotencyKey) {
+        return validateBatchMarkStatus(ActionRequest.builder()
+                .primaryKeyValues(primaryKeyValues)
+                .input(input)
+                .idempotencyKey(idempotencyKey)
+                .build());
+    }
+
     public ActionResult dryRunBatchMarkStatus(ActionRequest request) {
         return client.actions().dryRun(TckEquipment.OBJECT_NAME, "batch_mark_status", request);
     }
@@ -179,6 +291,19 @@ public final class TckEquipmentRepository {
             String primaryKeyValue, TckEquipmentBatchMarkStatusInput input, String idempotencyKey) {
         return dryRunBatchMarkStatus(ActionRequest.builder()
                 .primaryKeyValue(primaryKeyValue)
+                .input(input)
+                .idempotencyKey(idempotencyKey)
+                .build());
+    }
+
+    public ActionResult dryRunBatchMarkStatus(List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input) {
+        return dryRunBatchMarkStatus(primaryKeyValues, input, null);
+    }
+
+    public ActionResult dryRunBatchMarkStatus(
+            List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input, String idempotencyKey) {
+        return dryRunBatchMarkStatus(ActionRequest.builder()
+                .primaryKeyValues(primaryKeyValues)
                 .input(input)
                 .idempotencyKey(idempotencyKey)
                 .build());
@@ -201,6 +326,19 @@ public final class TckEquipmentRepository {
                 .build());
     }
 
+    public ActionResult stageBatchMarkStatus(List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input) {
+        return stageBatchMarkStatus(primaryKeyValues, input, null);
+    }
+
+    public ActionResult stageBatchMarkStatus(
+            List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input, String idempotencyKey) {
+        return stageBatchMarkStatus(ActionRequest.builder()
+                .primaryKeyValues(primaryKeyValues)
+                .input(input)
+                .idempotencyKey(idempotencyKey)
+                .build());
+    }
+
     public ActionResult executeBatchMarkStatus(ActionRequest request) {
         return client.actions().execute(TckEquipment.OBJECT_NAME, "batch_mark_status", request);
     }
@@ -213,6 +351,19 @@ public final class TckEquipmentRepository {
             String primaryKeyValue, TckEquipmentBatchMarkStatusInput input, String idempotencyKey) {
         return executeBatchMarkStatus(ActionRequest.builder()
                 .primaryKeyValue(primaryKeyValue)
+                .input(input)
+                .idempotencyKey(idempotencyKey)
+                .build());
+    }
+
+    public ActionResult executeBatchMarkStatus(List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input) {
+        return executeBatchMarkStatus(primaryKeyValues, input, null);
+    }
+
+    public ActionResult executeBatchMarkStatus(
+            List<String> primaryKeyValues, TckEquipmentBatchMarkStatusInput input, String idempotencyKey) {
+        return executeBatchMarkStatus(ActionRequest.builder()
+                .primaryKeyValues(primaryKeyValues)
                 .input(input)
                 .idempotencyKey(idempotencyKey)
                 .build());

@@ -11,11 +11,13 @@ import com.loambase.examples.boot2.generated.enums.TckEquipmentStatus;
 import com.loambase.examples.boot2.generated.enums.TckWorkOrderSeverity;
 import com.loambase.examples.boot2.generated.functions.CalcEquipmentRiskScoreOutput;
 import com.loambase.examples.boot2.generated.models.TckEquipment;
+import com.loambase.examples.boot2.generated.models.TckEquipmentCreateInput;
 import com.loambase.examples.boot2.generated.models.TckWorkOrder;
 import com.loambase.examples.boot2.generated.valuetypes.ValueTypes;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.action.ActionRequest;
 import com.loambase.osdk.runtime.action.ActionResult;
+import com.loambase.osdk.runtime.action.ActionStagePlanResult;
 import com.loambase.osdk.runtime.auth.ServicePrincipalTokenProvider;
 import com.loambase.osdk.runtime.error.LoambaseException;
 import com.loambase.osdk.runtime.metric.MetricResult;
@@ -25,6 +27,9 @@ import com.loambase.osdk.runtime.types.ValueTypeMeta;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -146,7 +151,38 @@ class Boot2QuickstartIntegrationTest {
         assertThat(risk.getLevel()).isEqualTo("HIGH");
         assertThat(risk.getRiskScore()).isGreaterThanOrEqualTo(0.8);
 
-        // 5. Action 2PC execute (with BigDecimal budgetLimitCny), stage -> rollback & 409 conflict guard
+        // 5. Direct CRUD, Sparse Patch, Batch Write, Link/Unlink, Cleanup & Write Guards (JDK 8 Builders)
+        Map<String, Object> writeSummary = bridgeService.runGovernedWriteLifecycle("EQ-J8-W");
+        assertThat(writeSummary.get("createdEquipId")).isEqualTo("EQ-J8-W1");
+        assertThat(writeSummary.get("updatedStatus")).isEqualTo(TckEquipmentStatus.IDLE);
+        assertThat(writeSummary.get("updatedOeePct")).isEqualTo(Double.valueOf(84.0));
+        assertThat(writeSummary.get("preservedEquipName")).isEqualTo("Java 8 写回测试设备 W1");
+        assertThat(writeSummary.get("atomicSucceeded")).isEqualTo(Integer.valueOf(2));
+        assertThat(writeSummary.get("partialSucceeded")).isEqualTo(Integer.valueOf(1));
+        assertThat(writeSummary.get("partialFailed")).isEqualTo(Integer.valueOf(1));
+        assertThat(writeSummary.get("linkedCount")).isEqualTo(Integer.valueOf(1));
+        assertThat(writeSummary.get("linkedWoId")).isEqualTo("WO-J8-W1");
+
+        Map<String, Object> readOnlyRaw = new LinkedHashMap<String, Object>();
+        readOnlyRaw.put(TckEquipment.FIELD_EQUIP_ID, "EQ-J8-RO");
+        readOnlyRaw.put(TckEquipment.FIELD_EQUIP_NAME, "Readonly Guard");
+        readOnlyRaw.put(TckEquipment.FIELD_HEALTH_GRADE, "A");
+        assertThatThrownBy(() -> client.objectSet(TckEquipment.OBJECT_NAME, TckEquipment.class).create(readOnlyRaw))
+                .isInstanceOf(LoambaseException.class)
+                .satisfies(err -> assertThat(((LoambaseException) err).getStatusCode()).isEqualTo(400));
+
+        OntologyClient memberWriteOntology = new OntologyClient(LoambaseClient.builder()
+                .baseUrl(baseUrl)
+                .token(envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token"))
+                .workspaceId(workspaceId)
+                .tenantId(tenantId)
+                .build());
+        assertThatThrownBy(() -> memberWriteOntology.tckEquipment().create(
+                TckEquipmentCreateInput.builder().equipId("EQ-J8-DENY").equipName("Denied").build()))
+                .isInstanceOf(LoambaseException.class)
+                .satisfies(err -> assertThat(((LoambaseException) err).isForbidden()).isTrue());
+
+        // 6. Action 2PC, MULTI_INSTANCE Action, ActionPlan, Tier 2 Governance/Media & 409 conflict guard
         ActionResult exec = bridgeService.dispatchMaintenance(
                 "EQ-002", "HIGH", "Boot 2.7 typed dispatch", "boot2-exec-001");
         assertThat(exec.isSuccess()).isTrue();
@@ -158,6 +194,22 @@ class Boot2QuickstartIntegrationTest {
         ActionResult rolledBack = bridgeService.stageAndRollbackDemo("EQ-002");
         assertThat(rolledBack.getStatus()).isEqualTo("ROLLED_BACK");
 
+        ActionResult batchAction = bridgeService.batchMarkEquipmentStatus(
+                Arrays.asList("EQ-001", "EQ-002"), "IDLE", "boot2-batch-001");
+        assertThat(batchAction.isSuccess()).isTrue();
+        assertThat(batchAction.getStatus()).isEqualTo("SUCCESS");
+
+        ActionStagePlanResult committedPlan = bridgeService.stageAndCommitPlan("boot2-plan-commit-001");
+        assertThat(committedPlan.isCommitted()).isTrue();
+
+        ActionStagePlanResult rolledBackPlan = bridgeService.stageAndRollbackPlan("boot2-plan-rb-001");
+        assertThat(rolledBackPlan.isRolledBack()).isTrue();
+
+        Map<String, Object> tier2 = bridgeService.evaluateTier2GovernanceAndMedia("EQ-001");
+        assertThat(tier2.get("dmnVerdict")).isEqualTo("BLOCK");
+        assertThat(tier2.get("canWriteEquipment")).isEqualTo(Boolean.TRUE);
+        assertThat(String.valueOf(tier2.get("uploadedAssetId"))).isNotBlank();
+
         ActionRequest conflictReq = ActionRequest.builder()
                 .primaryKeyValue("EQ-002")
                 .param("forceConflict", Boolean.TRUE)
@@ -167,7 +219,7 @@ class Boot2QuickstartIntegrationTest {
                 .isInstanceOf(LoambaseException.class)
                 .satisfies(err -> assertThat(((LoambaseException) err).isConflict()).isTrue());
 
-        // 6. Service Principal OAuth2 + 3 PII CLS masked fields + 403 cross-tenant isolation
+        // 7. Service Principal OAuth2 + 3 PII CLS masked fields + 403 cross-tenant isolation
         ServicePrincipalTokenProvider spProvider = ServicePrincipalTokenProvider.builder()
                 .tokenEndpoint(baseUrl + "/oauth/token")
                 .clientId("erp-boot2-service")
@@ -195,6 +247,9 @@ class Boot2QuickstartIntegrationTest {
         assertThat(maskedPage.formatField(maskedEq.getOwnerPhone(), TckEquipment.FIELD_OWNER_PHONE)).isEqualTo("***");
         assertThat(maskedPage.formatField(maskedEq.getOwnerEmail(), TckEquipment.FIELD_OWNER_EMAIL)).isEqualTo("***");
         assertThat(maskedPage.formatField(maskedEq.getOperatorIdCard(), TckEquipment.FIELD_OPERATOR_ID_CARD)).isEqualTo("***");
+
+        // Verify spotless baseline after cleanup
+        assertThat(client.objectSet(TckEquipment.OBJECT_NAME, TckEquipment.class).count()).isEqualTo(2L);
 
         OntologyClient tenantBOntology = new OntologyClient(LoambaseClient.builder()
                 .baseUrl(baseUrl)

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import {
+  createServicePrincipalTokenProvider,
+  OntologyRuntimeError,
+} from '@loambase/osdk-runtime';
+import {
   OntologySdk,
   TckEquipmentFields,
   TckEquipmentStatusLabels,
@@ -7,41 +11,32 @@ import {
   VALUE_TYPE_META,
   type CalcEquipmentRiskScoreInput,
   type CalcEquipmentRiskScoreOutput,
+  type TckEquipmentBatchMarkStatusInput,
+  type TckEquipmentCreateInput,
   type TckEquipmentDispatchMaintenanceInput,
+  type TckEquipmentUpdateInput,
+  type TckEquipmentUpsertInput,
 } from './generated/index.js';
 
 const baseUrl = process.env.LOAMBASE_BASE_URL || 'http://127.0.0.1:18080';
-const token = process.env.LOAMBASE_TOKEN || 'tck-admin-token';
 const memberToken = process.env.LOAMBASE_MEMBER_TOKEN || 'member-token';
 const tenantBToken = process.env.LOAMBASE_TENANT_B_TOKEN || 'tenant-b-token';
 const workspaceId = process.env.LOAMBASE_WORKSPACE_ID || 'ws_tck_standard';
 const tenantId = process.env.LOAMBASE_TENANT_ID || 'tenant-1';
 
-async function fetchServicePrincipalToken(endpoint: string): Promise<string> {
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      grant_type: 'client_credentials',
-      client_id: 'ts-node-service',
-      client_secret: 'demo-secret',
-    }),
-  });
-  assert.equal(res.status, 200, 'Expected OAuth2 client_credentials token response');
-  const json = (await res.json()) as { access_token?: string };
-  assert.ok(json.access_token, 'Expected access_token from /oauth/token');
-  return json.access_token;
-}
-
 async function main(): Promise<void> {
   // #region ts-init-query
-  // 0. Service Principal OAuth2 client_credentials exchange + generated OntologySdk initialization
-  const spToken = await fetchServicePrincipalToken(`${baseUrl}/oauth/token`);
-  assert.ok(spToken.length > 0);
+  // 0. Service Principal OAuth2 client_credentials provider + generated OntologySdk initialization
+  const tokenProvider = createServicePrincipalTokenProvider({
+    tokenUrl: `${baseUrl}/oauth/token`,
+    clientId: process.env.LOAMBASE_CLIENT_ID || 'ts-node-service',
+    clientSecret: process.env.LOAMBASE_CLIENT_SECRET || 'demo-secret',
+    tenantId,
+  });
 
   const sdk = new OntologySdk({
     baseUrl,
-    authToken: token,
+    authToken: tokenProvider,
     workspaceId,
     tenantId,
   });
@@ -168,8 +163,126 @@ async function main(): Promise<void> {
   assert.equal(dmnRes.verdict, 'BLOCK');
   // #endregion ts-function-dmn
 
+  // #region ts-write-crud-batch
+  // 6. Direct Governed CRUD, Sparse Update, Upsert, Atomic & Partial Batch Write, Link/Unlink & Write Guards
+  const createInput: TckEquipmentCreateInput = {
+    equipId: 'EQ-TS-W1',
+    equipName: 'TS 写回测试设备 W1',
+    status: 'RUNNING',
+    lineNo: 3,
+    oeePct: 86.0,
+  };
+  await sdk.tckEquipment.create(createInput, { idempotencyKey: 'ts-write-create-w1' });
+  const createdW1 = await sdk.tckEquipment.get('EQ-TS-W1');
+  assert.equal(createdW1.equipId, 'EQ-TS-W1');
+  assert.equal(createdW1.equipName, 'TS 写回测试设备 W1');
+
+  const updatePatch: TckEquipmentUpdateInput = { status: 'IDLE', oeePct: 82.5 };
+  await sdk.tckEquipment.update('EQ-TS-W1', updatePatch, { idempotencyKey: 'ts-write-update-w1' });
+  const updatedW1 = await sdk.tckEquipment.get('EQ-TS-W1');
+  assert.equal(updatedW1.status, 'IDLE');
+  assert.equal(updatedW1.oeePct, 82.5);
+  assert.equal(updatedW1.equipName, 'TS 写回测试设备 W1', 'Expected untouched equipName to be preserved');
+
+  const upsertInput: TckEquipmentUpsertInput = {
+    equipId: 'EQ-TS-W1',
+    equipName: 'TS 写回测试设备 W1',
+    status: 'RUNNING',
+    oeePct: 89.0,
+  };
+  const upsertedW1 = await sdk.tckEquipment.upsert(upsertInput, { idempotencyKey: 'ts-write-upsert-w1' });
+  assert.equal(upsertedW1.oeePct, 89.0);
+
+  const atomicBatch = await sdk.tckEquipment.batchUpsert(
+    [
+      { equipId: 'EQ-TS-W2', equipName: 'TS 批量设备 W2', status: 'RUNNING', oeePct: 87.0 },
+      { equipId: 'EQ-TS-W3', equipName: 'TS 批量设备 W3', status: 'IDLE', oeePct: 79.5 },
+    ],
+    { atomic: true, idempotencyKey: 'ts-write-batch-upsert' },
+  );
+  assert.equal(atomicBatch.succeededCount, 2);
+  assert.equal(atomicBatch.failedCount, 0);
+
+  const partialBatch = await sdk.tckEquipment.batchWrite({
+    mode: 'UPSERT',
+    atomic: false,
+    items: [
+      {
+        primaryKeyValue: 'EQ-TS-W4',
+        propertiesByPropertyApiName: {
+          equip_id: 'EQ-TS-W4',
+          equip_name: 'TS 局部成功设备 W4',
+          status: 'RUNNING',
+          oee_pct: 84.0,
+        },
+      },
+      {
+        primaryKeyValue: 'EQ-TS-W5',
+        propertiesByPropertyApiName: {
+          equip_id: 'EQ-TS-W5',
+          equip_name: 'TS 越界设备 W5',
+          oee_pct: 150,
+        },
+      },
+    ],
+  });
+  assert.equal(partialBatch.succeededCount, 1);
+  assert.equal(partialBatch.failedCount, 1);
+
+  await sdk.tckEquipment.linkEquipmentWorkOrders('EQ-TS-W1', 'WO-TS-W1');
+  const linkedW1 = await (await sdk.tckEquipment.get('EQ-TS-W1')).equipmentWorkOrders().load();
+  assert.ok(
+    linkedW1.data.some((o) => o.woId === 'WO-TS-W1'),
+    'Expected WO-TS-W1 to appear in traverse after link',
+  );
+  await sdk.tckEquipment.unlinkEquipmentWorkOrders('EQ-TS-W1', 'WO-TS-W1');
+  const afterUnlinkW1 = await (await sdk.tckEquipment.get('EQ-TS-W1')).equipmentWorkOrders().load();
+  assert.equal(afterUnlinkW1.data.length, 0);
+
+  // Governance write guards: read-only derived property (400) & read-only role write denial (403)
+  let readOnlyGuardStatus: number | undefined;
+  try {
+    await sdk.repository('tck_equipment').create({
+      equip_id: 'EQ-TS-RO',
+      equip_name: 'Readonly Guard',
+      health_grade: 'A',
+    });
+  } catch (err) {
+    if (err instanceof OntologyRuntimeError) {
+      readOnlyGuardStatus = err.status;
+    }
+  }
+  assert.equal(readOnlyGuardStatus, 400, 'Expected raw write to read-only health_grade to fail with 400');
+
+  const memberWriteSdk = new OntologySdk({
+    baseUrl,
+    authToken: memberToken,
+    workspaceId,
+    tenantId,
+  });
+  let memberWriteStatus: number | undefined;
+  try {
+    await memberWriteSdk.tckEquipment.create({
+      equipId: 'EQ-TS-DENY',
+      equipName: 'Denied Member Write',
+    });
+  } catch (err) {
+    if (err instanceof OntologyRuntimeError) {
+      memberWriteStatus = err.status;
+    }
+  }
+  assert.equal(memberWriteStatus, 403, 'Expected member-token write to fail with 403');
+
+  // Clean up all temporary write records so baseline dataset stays spotless
+  const cleanedBatch = await sdk.tckEquipment.batchDelete(['EQ-TS-W2', 'EQ-TS-W3', 'EQ-TS-W4'], {
+    atomic: true,
+  });
+  assert.equal(cleanedBatch.succeededCount, 3);
+  await sdk.tckEquipment.delete('EQ-TS-W1');
+  // #endregion ts-write-crud-batch
+
   // #region ts-action-2pc
-  // 6. Governed Action full 2PC lifecycle with generated TckEquipmentDispatchMaintenanceInput (Decimal budget_limit_cny)
+  // 7. Governed Action full 2PC lifecycle with generated TckEquipmentDispatchMaintenanceInput (Decimal budget_limit_cny)
   const actionOpts = {
     objectTypeName: 'tck_equipment',
     onObject: { objectTypeName: 'tck_equipment', primaryKey: 'EQ-002' },
@@ -233,8 +346,78 @@ async function main(): Promise<void> {
   assert.equal(caughtConflict, true, 'Expected 409 conflict to throw');
   // #endregion ts-action-2pc
 
+  // #region ts-action-plan-media
+  // 8. MULTI_INSTANCE Action, Composite ActionPlan 2PC & 3-Step Media Upload/Unbind
+  const batchStatusInput: TckEquipmentBatchMarkStatusInput = { target_status: 'IDLE' };
+  const valBatch = await sdk.tckEquipment.validateBatchMarkStatus(['EQ-001', 'EQ-002'], batchStatusInput, {
+    idempotencyKey: 'ts-batch-status-val',
+  });
+  assert.equal(valBatch.success, true);
+
+  const dryBatch = await sdk.tckEquipment.dryRunBatchMarkStatus(['EQ-001', 'EQ-002'], batchStatusInput, {
+    idempotencyKey: 'ts-batch-status-dry',
+  });
+  assert.equal(dryBatch.status, 'DRY_RUN');
+
+  const execBatch = await sdk.tckEquipment.batchMarkStatus(['EQ-001', 'EQ-002'], batchStatusInput, {
+    idempotencyKey: 'ts-batch-status-exec',
+  });
+  assert.equal(execBatch.success, true);
+  assert.equal(execBatch.status, 'SUCCESS');
+
+  const stagedPlan = await sdk.action.stagePlan({
+    planName: 'ts-preventive-plan',
+    idempotencyKey: 'ts-plan-commit-001',
+    actions: [
+      {
+        objectName: 'tck_equipment',
+        actionName: 'dispatch_maintenance',
+        primaryKeyValue: 'EQ-001',
+        input: { priority: 'MEDIUM', reason: 'TS ActionPlan step 1', budget_limit_cny: '3000.00' },
+      },
+      {
+        objectName: 'tck_equipment',
+        actionName: 'batch_mark_status',
+        primaryKeyValues: ['EQ-001', 'EQ-002'],
+        input: { target_status: 'IDLE' },
+      },
+    ],
+  });
+  assert.equal(stagedPlan.status, 'STAGED');
+  assert.ok(stagedPlan.stageId, 'Expected stageId from stagePlan');
+  const committedPlan = await sdk.action.commitPlan(String(stagedPlan.stageId));
+  assert.equal(committedPlan.status, 'COMMITTED');
+
+  const stagedRollbackPlan = await sdk.action.stagePlan({
+    planName: 'ts-rollback-plan',
+    idempotencyKey: 'ts-plan-rollback-001',
+    actions: [
+      {
+        objectName: 'tck_equipment',
+        actionName: 'dispatch_maintenance',
+        primaryKeyValue: 'EQ-002',
+        input: { priority: 'LOW', reason: 'TS ActionPlan rollback demo', budget_limit_cny: '1500.00' },
+      },
+    ],
+  });
+  const rolledBackPlan = await sdk.action.rollbackPlan(String(stagedRollbackPlan.stageId), 'demo rollback');
+  assert.equal(rolledBackPlan.status, 'ROLLED_BACK');
+
+  const uploadedAsset = await sdk.media.upload({
+    objectName: 'tck_equipment',
+    objectPk: 'EQ-001',
+    propertyApiName: 'manual_doc',
+    fileName: 'ts-check.txt',
+    content: new TextEncoder().encode('TS media check'),
+    mimeType: 'text/plain',
+  });
+  assert.ok(uploadedAsset.assetId, 'Expected assetId from 3-step media upload');
+  assert.ok(uploadedAsset.bindingId, 'Expected bindingId from 3-step media upload');
+  await sdk.media.unbind('tck_equipment', 'EQ-001', String(uploadedAsset.bindingId));
+  // #endregion ts-action-plan-media
+
   // #region ts-security-cls
-  // 7. 3-PII CLS masking check (WS_MEMBER) & 403 cross-tenant isolation check (Tenant B)
+  // 9. 3-PII CLS masking check (WS_MEMBER) & 403 cross-tenant isolation check (Tenant B)
   const memberSdk = new OntologySdk({
     baseUrl,
     authToken: memberToken,
@@ -277,9 +460,16 @@ async function main(): Promise<void> {
       tsPoints: ts.series?.[0]?.points?.length ?? 0,
       riskLevel: riskOut.level,
       dmnVerdict: dmnRes.verdict,
+      crudPreservedName: updatedW1.equipName,
+      partialBatchSummary: { succeeded: partialBatch.succeededCount, failed: partialBatch.failedCount },
+      writeGuards: { readOnlyStatus: readOnlyGuardStatus, memberWriteStatus },
       actionRunId: execRes.runId,
       committedStatus: committed.status,
       rolledBackStatus: rolledBack.status,
+      batchActionStatus: execBatch.status,
+      planCommittedStatus: committedPlan.status,
+      planRolledBackStatus: rolledBackPlan.status,
+      uploadedAssetId: uploadedAsset.assetId,
       maskedFields: Object.keys(maskedPage.maskedProperties ?? {}).sort(),
     }),
   );

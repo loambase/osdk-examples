@@ -38,6 +38,48 @@ export interface TckWorkOrder extends Record<string, unknown> {
     assignee_email?: SysEmail;
 }
 
+/** 维保工单 可写存储属性（已自动排除只读/派生/时序属性） */
+export interface TckWorkOrderWritableProperties {
+    /**
+     * 工单号 (wo_id)
+     * [type=STRING]
+     */
+    wo_id: string;
+    /**
+     * 设备编码 (equip_id)
+     * [type=STRING]
+     */
+    equip_id: string;
+    /**
+     * 严重等级 (severity)
+     * 自定义受控枚举 ValueType (mfg.work_order_severity)
+     * [type=STRING]
+     */
+    severity?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    /**
+     * 预估费用 (CNY) (estimated_cost)
+     * [type=DECIMAL]
+     */
+    estimated_cost?: SysCurrencyCny;
+    /**
+     * 计划维保时长 (分钟) (planned_duration_min)
+     * [type=DOUBLE]
+     */
+    planned_duration_min?: SysDurationMin;
+    /**
+     * 工程师邮箱 (assignee_email)
+     * [type=STRING, PII]
+     */
+    assignee_email?: SysEmail;
+}
+
+/** 维保工单 创建入参（主键可选，仅包含可写存储属性） */
+export type TckWorkOrderCreateInput = Omit<TckWorkOrderWritableProperties, "wo_id"> & { wo_id?: string | number };
+/** 维保工单 更新入参（禁止修改主键及只读/派生/时序属性） */
+export type TckWorkOrderUpdateInput = Partial<Omit<TckWorkOrderWritableProperties, "wo_id">>;
+/** 维保工单 幂等写入入参（必须提供主键，仅包含可写存储属性） */
+export type TckWorkOrderUpsertInput = Partial<TckWorkOrderWritableProperties> & { wo_id: string | number };
+
 /** 维保工单 属性线名映射常量 */
 export const TckWorkOrderFields = {
   wo_id: "wo_id",

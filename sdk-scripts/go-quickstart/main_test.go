@@ -50,8 +50,20 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	if !report.SpAuthOK || report.LinkedOrders < 1 || report.FirstWorkOrder != "WO-1001" || report.FirstWorkOrderSev != "高" || report.TimeSeriesPts != 3 || report.FunctionStatus != "SUCCEEDED" {
 		t.Fatalf("missing extended scenario assertions: %+v", report)
 	}
+	if report.CrudPreservedName != "Go 写回测试设备 W1" || report.AtomicBatchOK != 2 || report.PartialBatchOK != 1 || report.PartialBatchFailed != 1 {
+		t.Fatalf("unexpected CRUD/batch assertions: %+v", report)
+	}
+	if !report.ReadOnlyBlocked400 || !report.MemberWrite403 {
+		t.Fatalf("expected write guards 400/403 to hold, got ro400=%v member403=%v", report.ReadOnlyBlocked400, report.MemberWrite403)
+	}
 	if report.ActionStatus != "SUCCESS" || report.CommittedStatus != "COMMITTED" || report.RollbackStatus != "ROLLED_BACK" || !report.ConflictCaught {
 		t.Fatalf("unexpected 2PC/conflict result: %+v", report)
+	}
+	if report.BatchActionStatus != "SUCCESS" || report.PlanCommitStatus != "COMMITTED" || report.PlanRollbackStatus != "ROLLED_BACK" {
+		t.Fatalf("unexpected multi-instance action / action-plan result: %+v", report)
+	}
+	if report.DmnVerdict != "BLOCK" || !report.CanWriteEquipment || report.UploadedAssetID == "" {
+		t.Fatalf("unexpected Tier 2 governance/media assertions: %+v", report)
 	}
 	if report.OwnerPhoneMask != "MASK" || report.OwnerEmailMask != "MASK" || report.OperatorIDCardMask != "REDACT" {
 		t.Fatalf("expected 3 PII CLS masks, got phone=%q email=%q id=%q", report.OwnerPhoneMask, report.OwnerEmailMask, report.OperatorIDCardMask)
