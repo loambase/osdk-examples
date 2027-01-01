@@ -144,7 +144,7 @@ func validateAll16Types(eq ontology.TckEquipment, boundMedia []osdk.MediaAsset) 
 	return costVal, usdVal, nil
 }
 
-func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, workspaceID, tenantID string) (*QuickstartReport, error) {
+func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, workspaceID string) (*QuickstartReport, error) {
 	runTag := envOrDefault("LOAMBASE_RUN_TAG", fmt.Sprintf("%x", time.Now().UnixNano()))
 	tokenURL := envOrDefault("LOAMBASE_TOKEN_URL", baseURL+"/api/v1/iam/oauth/token")
 	clientID := envOrDefault("LOAMBASE_CLIENT_ID", "go-quickstart-service")
@@ -156,7 +156,6 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		TokenURL:     tokenURL,
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
-		TenantID:     tenantID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("init service principal provider: %w", err)
@@ -165,7 +164,6 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		BaseURL:       baseURL,
 		TokenProvider: spProvider,
 		WorkspaceID:   workspaceID,
-		TenantID:      tenantID,
 		Timeout:       30 * time.Second,
 	})
 	if err != nil {
@@ -187,7 +185,6 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		cfg.BaseURL = baseURL
 		cfg.Token = adminToken
 		cfg.WorkspaceID = workspaceID
-		cfg.TenantID = tenantID
 		cfg.Timeout = 30 * time.Second
 	})
 	if err != nil {
@@ -566,7 +563,6 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		BaseURL:     baseURL,
 		Token:       memberToken,
 		WorkspaceID: workspaceID,
-		TenantID:    tenantID,
 		Timeout:     30 * time.Second,
 	})
 	if err != nil {
@@ -761,7 +757,6 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		BaseURL:     baseURL,
 		Token:       memberToken,
 		WorkspaceID: workspaceID,
-		TenantID:    tenantID,
 		Timeout:     30 * time.Second,
 	})
 	if err != nil {
@@ -839,9 +834,8 @@ func main() {
 	adminToken := envOrDefault("LOAMBASE_TOKEN", "tck-admin-token")
 	memberToken := envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token")
 	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
-	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
 
-	report, err := runQuickstart(context.Background(), baseURL, adminToken, memberToken, workspaceID, tenantID)
+	report, err := runQuickstart(context.Background(), baseURL, adminToken, memberToken, workspaceID)
 	if err != nil {
 		log.Fatalf("go-quickstart failed: %v", err)
 	}

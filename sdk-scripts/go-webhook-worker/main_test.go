@@ -25,7 +25,6 @@ func TestWebhookWorkerEndToEndWithServicePrincipal(t *testing.T) {
 		t.Fatalf("expected 17 generated ValueTypes, got %d", len(ontology.ValueTypeMetaByName))
 	}
 
-	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
 	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
 	tokenURL := envOrDefault("LOAMBASE_TOKEN_URL", baseURL+"/api/v1/iam/oauth/token")
 	clientID := envOrDefault("LOAMBASE_CLIENT_ID", "edge-webhook-worker")
@@ -36,7 +35,6 @@ func TestWebhookWorkerEndToEndWithServicePrincipal(t *testing.T) {
 		TokenURL:     tokenURL,
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
-		TenantID:     tenantID,
 	})
 	if err != nil {
 		t.Fatalf("new service principal provider: %v", err)
@@ -46,7 +44,6 @@ func TestWebhookWorkerEndToEndWithServicePrincipal(t *testing.T) {
 		BaseURL:       baseURL,
 		TokenProvider: sp,
 		WorkspaceID:   workspaceID,
-		TenantID:      tenantID,
 		Timeout:       30 * time.Second,
 	})
 	if err != nil {
@@ -59,7 +56,6 @@ func TestWebhookWorkerEndToEndWithServicePrincipal(t *testing.T) {
 			BaseURL:     baseURL,
 			Token:       pat,
 			WorkspaceID: workspaceID,
-			TenantID:    tenantID,
 			Timeout:     30 * time.Second,
 		})
 		if err != nil {

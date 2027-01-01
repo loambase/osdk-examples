@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | RBAC · Batch Query & Facets · CSV Export & Explain · Geo View · Media Stream · Async Function · Workflow Approval · Causal Attribution |
-| **SDK Package** | `@loambase/osdk-runtime@^0.2.0` (Node 20+ / TS 5.7) |
+| **SDK Package** | `@loambase/osdk-runtime@^0.2.1` (Node 20+ / TS 5.7) |
 | **CLI Generated Dir** | `src/generated/` (`--lang typescript --target http`) |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/guides/actions-and-workflow |
 
 ## Quick Run

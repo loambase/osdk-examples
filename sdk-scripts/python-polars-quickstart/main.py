@@ -57,8 +57,6 @@ def main() -> None:
     member_token = os.environ.get("LOAMBASE_MEMBER_TOKEN", "member-token")
     tenant_b_token = os.environ.get("LOAMBASE_TENANT_B_TOKEN", "tenant-b-token")
     workspace_id = os.environ.get("LOAMBASE_WORKSPACE_ID", "ws_tck_standard")
-    tenant_id = os.environ.get("LOAMBASE_TENANT_ID", "tenant-1")
-    tenant_b_id = os.environ.get("LOAMBASE_TENANT_B_ID", "tenant-2")
     analytics_url = (
         os.environ.get("FOUNDRY_ANALYTICS_ENGINE_BASE_URL")
         or os.environ.get("LOAMBASE_ANALYTICS_URL")
@@ -78,13 +76,11 @@ def main() -> None:
         token_url=token_url,
         client_id=os.environ.get("LOAMBASE_CLIENT_ID", "python-analytics-job"),
         client_secret=os.environ.get("LOAMBASE_CLIENT_SECRET", "demo-secret"),
-        tenant_id=tenant_id,
     )
     sp_client = OntologyClient.from_env(
         env={
             "LOAMBASE_BASE_URL": base_url,
             "LOAMBASE_WORKSPACE_ID": workspace_id,
-            "LOAMBASE_TENANT_ID": tenant_id,
         },
         token_provider=sp_provider,
         analytics_url=analytics_url,
@@ -101,7 +97,6 @@ def main() -> None:
                 "LOAMBASE_BASE_URL": base_url,
                 "LOAMBASE_TOKEN": admin_token,
                 "LOAMBASE_WORKSPACE_ID": workspace_id,
-                "LOAMBASE_TENANT_ID": tenant_id,
             },
             analytics_url=analytics_url,
             analytics_token=analytics_token,
@@ -331,7 +326,6 @@ def main() -> None:
             base_url=base_url,
             token=admin_token or "tck-admin-token",
             workspace_id=workspace_id,
-            tenant_id=tenant_id,
         ) as aclient:
             apage = await aclient.tck_equipment.fetch_page(page=1, page_size=10)
             assert apage.total == 2
@@ -540,7 +534,6 @@ def main() -> None:
             base_url=base_url,
             token=member_token,
             workspace_id=workspace_id,
-            tenant_id=tenant_id,
         )
         caught_member_403 = False
         try:
@@ -707,7 +700,6 @@ def main() -> None:
         base_url=base_url,
         token=member_token,
         workspace_id=workspace_id,
-        tenant_id=tenant_id,
     )
     masked_page = member_client.tck_equipment.fetch_page(page=1, page_size=5)
     assert masked_page.total == 1 and len(masked_page.records) == 1
@@ -726,7 +718,6 @@ def main() -> None:
         base_url=base_url,
         token=tenant_b_token,
         workspace_id=workspace_id,
-        tenant_id=tenant_b_id,
     )
     caught_403 = False
     try:

@@ -1,6 +1,6 @@
 # Loambase Foundry OSDK Examples — Local AI Agent Index (llms.txt)
 
-> Standalone MIT example repository for Loambase Foundry OSDK v0.2.0.
+> Standalone MIT example repository for Loambase Foundry OSDK v0.2.1.
 > Single-source-of-truth schema: schema/ontology-schema.json (documented in schema/README.md)
 > Local routing & anti-hallucination rules: AGENTS.md
 > Online AI indexes & OpenAPI:

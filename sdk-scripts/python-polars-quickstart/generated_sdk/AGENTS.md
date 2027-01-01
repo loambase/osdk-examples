@@ -11,7 +11,7 @@ import polars as pl
 # Zero-boilerplate env bootstrap + schema drift check
 # client = OntologyClient.from_env()
 # assert client.verify_schema().matched
-client = OntologyClient(base_url="http://127.0.0.1:8080", token="<JWT>", tenant_id="tenant-1", workspace_id="ws_tck_standard")
+client = OntologyClient.from_env()  # Reads LOAMBASE_BASE_URL, LOAMBASE_CLIENT_ID/SECRET (or LOAMBASE_TOKEN), LOAMBASE_WORKSPACE_ID (default: ws_tck_standard)
 # 1. Typed Property Predicates (<Model>Fields) + lazy iter_records() + search_around_<link>()
 # rows = client.<object_snake>.filter((<Model>Fields.status == "RUNNING") & (<Model>Fields.oee_pct >= 80)).order_by(<Model>Fields.oee_pct.desc()).fetch()
 # for rec in client.<object_snake>.iter_records(page_size=200): ...

@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | 2.5D Dispatch Canvas · Aggregations & Metrics · Counterfactual Simulation · Action 2PC · RBAC & CLS |
-| **SDK Package** | `@loambase/osdk-react@^0.2.0` (React 19 + Vite 6) |
+| **SDK Package** | `@loambase/osdk-react@^0.2.1` (React 19 + Vite 6) |
 | **CLI Generated Dir** | Domain manifest (`public/loambase.app.json`) + `createAutoTransport` |
 | **Auth / Env** | Offline fixtures (`pnpm dev`); hosted Bridge via `pnpm dev:demo` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/guides/functions-and-ai |

@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Automation Webhook HTTP Worker · OAuth2 Service Principal · Consolidated Ref Handle · Time-Series Peak Analysis · Functions on Objects · Idempotent Action |
-| **SDK Package** | `github.com/loambase/loambase-osdk-go@v0.2.0` (Go 1.22+) |
+| **SDK Package** | `github.com/loambase/loambase-osdk-go@v0.2.1` (Go 1.22+) |
 | **CLI Generated Dir** | `generated/ontology/` (`--lang go --package ontology`) |
 | **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_CLIENT_ID`, `LOAMBASE_CLIENT_SECRET`, `LISTEN_ADDR` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/go · https://loambase.com/zh/docs/osdk/guides/security-and-errors |

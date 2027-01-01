@@ -48,9 +48,6 @@ class QuickstartIntegrationTest {
     @Value("${loambase.osdk.workspace-id}")
     private String workspaceId;
 
-    @Value("${loambase.osdk.tenant-id}")
-    private String tenantId;
-
     @Test
     void runsEndToEndTypedQueryAggregateMetricActionAndMasking() {
         assertThat(client).isNotNull();
@@ -182,7 +179,6 @@ class QuickstartIntegrationTest {
                 .baseUrl(baseUrl)
                 .token(envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token"))
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
         assertThatThrownBy(() -> memberWriteOntology.tckEquipment().create(
                 TckEquipmentCreateInput.builder().equipId("EQ-J17-DENY-" + runTag).equipName("Denied").build()))
@@ -247,14 +243,12 @@ class QuickstartIntegrationTest {
                 .tokenEndpoint(envOrDefault("LOAMBASE_TOKEN_URL", baseUrl + "/api/v1/iam/oauth/token"))
                 .clientId(envOrDefault("LOAMBASE_CLIENT_ID", "spring-boot3-service"))
                 .clientSecret(envOrDefault("LOAMBASE_CLIENT_SECRET", "demo-secret"))
-                .tenantId(tenantId)
                 .formEncoded(true)
                 .build();
         OntologyClient spOntology = new OntologyClient(LoambaseClient.builder()
                 .baseUrl(baseUrl)
                 .tokenProvider(spProvider)
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
         assertThat(spOntology.tckEquipment().query().limit(5).fetchPage().getRecords()).isNotEmpty();
 
@@ -262,7 +256,7 @@ class QuickstartIntegrationTest {
         String adminToken = envOrDefault("LOAMBASE_TOKEN", "tck-admin-token");
         String memberToken = envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token");
         Map<String, Object> plainSummary = PlainJavaClientExample.runAgainst(
-                baseUrl, adminToken, memberToken, workspaceId, tenantId);
+                baseUrl, adminToken, memberToken, workspaceId);
         assertThat(plainSummary.get("schemaMatched")).isEqualTo(Boolean.TRUE);
         assertThat(plainSummary.get("refRiskLevel")).isEqualTo("HIGH");
         assertThat(plainSummary.get("queryTotal")).isEqualTo(1L);
@@ -283,7 +277,6 @@ class QuickstartIntegrationTest {
                 .baseUrl(baseUrl)
                 .token(envOrDefault("LOAMBASE_TENANT_B_TOKEN", "tenant-b-token"))
                 .workspaceId(workspaceId)
-                .tenantId(envOrDefault("LOAMBASE_TENANT_B_ID", "tenant-2"))
                 .build());
         assertThatThrownBy(() -> tenantBOntology.tckEquipment().query().limit(5).fetchPage())
                 .isInstanceOf(LoambaseException.class)

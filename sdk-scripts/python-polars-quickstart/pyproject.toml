@@ -3,5 +3,5 @@ name = "loambase-python-polars-quickstart"
 version = "1.0.0"
 requires-python = ">=3.10"
 dependencies = [
-    "loambase-osdk[polars]>=0.2.0",
+    "loambase-osdk[polars]>=0.2.1",
 ]

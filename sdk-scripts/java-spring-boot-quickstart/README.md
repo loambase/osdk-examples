@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Spring Boot 3 AutoConfig · OAuth2 SP · verifySchema() · 16 PropertyTypes & 17 ValueTypes · QueryDSL Typed Property Descriptors (27 ops) · Functions on Objects via TckEquipmentRef · Lazy stream() & searchAround · Remote External Function HMAC Dispatcher (@LoambaseFunction) · Direct CRUD & TckEquipmentPatch · Governed Batch Write · Link/Unlink · Aggregate & Metric · Time-Series · Action & ActionPlan 2PC · DMN/RBAC/Media Upload · CLS & 403 |
-| **SDK Package** | `com.loambase.osdk:loambase-osdk-spring-boot-starter:0.2.0` (JDK 17+) |
+| **SDK Package** | `com.loambase.osdk:loambase-osdk-spring-boot-starter:0.2.1` (JDK 17+) |
 | **CLI Generated Dir** | `src/main/java/com/loambase/examples/generated/` (`--lang java --java-target 17`) |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/java · https://loambase.com/zh/docs/osdk/guides/actions-and-workflow |
 
 ## Quick Run

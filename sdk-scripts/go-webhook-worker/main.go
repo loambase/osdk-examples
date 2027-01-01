@@ -183,14 +183,12 @@ func main() {
 	clientSecret := envOrDefault("LOAMBASE_CLIENT_SECRET", "demo-secret")
 	actionToken := os.Getenv("LOAMBASE_TOKEN")
 	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
-	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
 	addr := envOrDefault("LISTEN_ADDR", ":8099")
 
 	sp, err := osdk.NewServicePrincipalTokenProvider(osdk.ServicePrincipalConfig{
 		TokenURL:     tokenURL,
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
-		TenantID:     tenantID,
 	})
 	if err != nil {
 		log.Fatalf("init service principal provider: %v", err)
@@ -200,7 +198,6 @@ func main() {
 		BaseURL:       baseURL,
 		TokenProvider: sp,
 		WorkspaceID:   workspaceID,
-		TenantID:      tenantID,
 		Timeout:       30 * time.Second,
 	})
 	if err != nil {
@@ -213,7 +210,6 @@ func main() {
 			BaseURL:     baseURL,
 			Token:       actionToken,
 			WorkspaceID: workspaceID,
-			TenantID:    tenantID,
 			Timeout:     30 * time.Second,
 		})
 		if err != nil {

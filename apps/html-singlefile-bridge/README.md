@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Zero-Build Host Bridge · Query · Action 2PC · CLS Masking |
-| **SDK Package** | Vanilla ES2022 + `window.loambase` (`@loambase/osdk-cli@^0.2.0`) |
+| **SDK Package** | Vanilla ES2022 + `window.loambase` (`@loambase/osdk-cli@^0.2.1`) |
 | **CLI Generated Dir** | None (zero-build runtime Bridge) |
 | **Auth / Env** | None — sandbox injects session via `/__loambase/bridge.js` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/examples |

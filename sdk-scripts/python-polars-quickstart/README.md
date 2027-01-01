@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | OAuth2 SP & from_env() · verify_schema() · 16 PropertyTypes & 17 ValueTypes · Typed Property Predicates (27 ops) · Functions on Objects (Instance & ObjectSet) · Lazy iter_records() & search_around · Native AsyncOntologyClient · Direct CRUD & Sparse Update · Governed Batch Write · Link/Unlink · BASE/DERIVED Metrics · Action & ActionPlan 2PC · DMN/RBAC/Media Upload · Polars Slices & Primitives · CLS & 403 |
-| **SDK Package** | `loambase-osdk[polars]>=0.2.0` (Python 3.10+) |
+| **SDK Package** | `loambase-osdk[polars]>=0.2.1` (Python 3.10+) |
 | **CLI Generated Dir** | `generated_sdk/` (`--lang python --agents-md`) |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_CLIENT_ID`, `LOAMBASE_CLIENT_SECRET`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_CLIENT_ID`, `LOAMBASE_CLIENT_SECRET`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/python · https://loambase.com/zh/docs/osdk/guides/timeseries-geo-media |
 
 ## Quick Run

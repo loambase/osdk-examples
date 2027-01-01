@@ -1,4 +1,4 @@
-# AGENTS.md — Loambase OSDK Examples Contract & Guardrails (`v0.2.0`)
+# AGENTS.md — Loambase OSDK Examples Contract & Guardrails (`v0.2.1`)
 
 Read [`schema/README.md`](./schema/README.md) and [`llms.txt`](./llms.txt) before generating, editing, or reviewing code in `osdk-examples`.
 

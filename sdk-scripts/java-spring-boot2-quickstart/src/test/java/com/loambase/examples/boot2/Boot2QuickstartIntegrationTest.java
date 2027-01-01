@@ -48,9 +48,6 @@ class Boot2QuickstartIntegrationTest {
     @Value("${loambase.osdk.workspace-id}")
     private String workspaceId;
 
-    @Value("${loambase.osdk.tenant-id}")
-    private String tenantId;
-
     @Test
     void runsAllTypedEnterpriseScenariosOnSpringBoot2AndJdk8Bytecode() {
         assertThat(client).isNotNull();
@@ -190,7 +187,6 @@ class Boot2QuickstartIntegrationTest {
                 .baseUrl(baseUrl)
                 .token(envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token"))
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
         assertThatThrownBy(() -> memberWriteOntology.tckEquipment().create(
                 TckEquipmentCreateInput.builder().equipId("EQ-J8-DENY-" + runTag).equipName("Denied").build()))
@@ -253,14 +249,12 @@ class Boot2QuickstartIntegrationTest {
                 .tokenEndpoint(envOrDefault("LOAMBASE_TOKEN_URL", baseUrl + "/api/v1/iam/oauth/token"))
                 .clientId(envOrDefault("LOAMBASE_CLIENT_ID", "erp-boot2-service"))
                 .clientSecret(envOrDefault("LOAMBASE_CLIENT_SECRET", "demo-secret"))
-                .tenantId(tenantId)
                 .formEncoded(true)
                 .build();
         OntologyClient spOntology = new OntologyClient(LoambaseClient.builder()
                 .baseUrl(baseUrl)
                 .tokenProvider(spProvider)
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
         assertThat(spOntology.tckEquipment().query().limit(5).fetchPage().getRecords()).isNotEmpty();
 
@@ -268,7 +262,6 @@ class Boot2QuickstartIntegrationTest {
                 .baseUrl(baseUrl)
                 .token(envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token"))
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
         PageResult<TckEquipment> maskedPage = memberOntology.tckEquipment().query().limit(5).fetchPage();
         assertThat(maskedPage.getTotal()).isEqualTo(1L);
@@ -293,7 +286,6 @@ class Boot2QuickstartIntegrationTest {
                 .baseUrl(baseUrl)
                 .token(envOrDefault("LOAMBASE_TENANT_B_TOKEN", "tenant-b-token"))
                 .workspaceId(workspaceId)
-                .tenantId(envOrDefault("LOAMBASE_TENANT_B_ID", "tenant-2"))
                 .build());
         assertThatThrownBy(() -> tenantBOntology.tckEquipment().query().limit(5).fetchPage())
                 .isInstanceOf(LoambaseException.class)

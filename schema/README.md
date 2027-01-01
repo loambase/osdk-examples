@@ -1,6 +1,6 @@
 # Loambase OSDK Canonical Contract Schema (`schema/ontology-schema.json`)
 
-> Single source of truth for all 9 CLI-generated core examples in `osdk-examples` (`v0.2.0`).
+> Single source of truth for all 9 CLI-generated core examples in `osdk-examples` (`v0.2.1`).
 > Verified byte-for-byte on every release by the CLI Codegen Freshness Gate.
 
 ## 1. Objects, Links, Metrics, Actions, DMN & Functions

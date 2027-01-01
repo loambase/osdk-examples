@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | CLI Bridge Types · Isomorphic Transport · Query & Metric · Time-Series · Hosted Function · Single & Multi-Instance Batch Actions · RBAC & CLS |
-| **SDK Package** | `@loambase/osdk-react@^0.2.0` (React 19 + Vite 6) |
+| **SDK Package** | `@loambase/osdk-react@^0.2.1` (React 19 + Vite 6) |
 | **CLI Generated Dir** | `src/generated/` (`--lang typescript --target bridge`) |
 | **Auth / Env** | Offline fixtures (`pnpm dev`); zero-token Bridge via `osdk app dev` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/guides/types-and-valuetypes |

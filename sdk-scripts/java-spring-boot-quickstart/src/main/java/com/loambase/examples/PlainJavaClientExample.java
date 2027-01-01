@@ -33,13 +33,11 @@ public final class PlainJavaClientExample {
             String baseUrl,
             String adminToken,
             String memberToken,
-            String workspaceId,
-            String tenantId) {
+            String workspaceId) {
         OntologyClient adminOntology = new OntologyClient(LoambaseClient.builder()
                 .baseUrl(baseUrl)
                 .token(adminToken)
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
 
         SchemaVerificationResult sv = adminOntology.verifySchema();
@@ -107,7 +105,6 @@ public final class PlainJavaClientExample {
                 .baseUrl(baseUrl)
                 .token(memberToken)
                 .workspaceId(workspaceId)
-                .tenantId(tenantId)
                 .build());
         PageResult<TckEquipment> maskedPage = memberOntology.tckEquipment().query()
                 .limit(5)
@@ -143,10 +140,9 @@ public final class PlainJavaClientExample {
         String adminToken = envOrDefault("LOAMBASE_TOKEN", "tck-admin-token");
         String memberToken = envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token");
         String workspaceId = envOrDefault("LOAMBASE_WORKSPACE_ID", "ws_tck_standard");
-        String tenantId = envOrDefault("LOAMBASE_TENANT_ID", "tenant-1");
 
         try {
-            Map<String, Object> result = runAgainst(baseUrl, adminToken, memberToken, workspaceId, tenantId);
+            Map<String, Object> result = runAgainst(baseUrl, adminToken, memberToken, workspaceId);
             System.out.println("PlainJavaClientExample OK: " + result);
         } catch (LoambaseException ex) {
             System.err.println("LoamBase API error: " + ex.getMessage());

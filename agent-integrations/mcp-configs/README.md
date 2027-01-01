@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | MCP STDIO Bridge · OAuth 2.1 Streamable HTTP · AI Agent Integration |
-| **SDK Package** | `@loambase/osdk-cli@^0.2.0 mcp` (STDIO) & `https://mcp.loambase.com/mcp` (OAuth 2.1) |
+| **SDK Package** | `@loambase/osdk-cli@^0.2.1 mcp` (STDIO) & `https://mcp.loambase.com/mcp` (OAuth 2.1) |
 | **CLI Generated Dir** | Run `osdk generate --agents-md` to pair with MCP |
 | **Auth / Env** | STDIO: `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID`; HTTP: OAuth 2.1 |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/cli · https://loambase.com/zh/docs/osdk/env-setup |

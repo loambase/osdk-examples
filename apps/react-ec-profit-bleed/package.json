@@ -11,7 +11,7 @@
     "dev:demo": "npx --yes @loambase/osdk-cli app dev --demo ecommerce --upstream http://127.0.0.1:5173"
   },
   "dependencies": {
-    "@loambase/osdk-react": "^0.2.0",
+    "@loambase/osdk-react": "^0.2.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

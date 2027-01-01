@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | 3D Geo Map · Batch Query & Facets · Metrics · Media · Action 2PC · Workflow · RBAC & CLS |
-| **SDK Package** | `@loambase/osdk-react@^0.2.0` (React 19 + Vite 6) |
+| **SDK Package** | `@loambase/osdk-react@^0.2.1` (React 19 + Vite 6) |
 | **CLI Generated Dir** | Domain manifest (`public/loambase.app.json`) + `createAutoTransport` |
 | **Auth / Env** | Offline fixtures (`pnpm dev`); hosted Bridge via `pnpm dev:demo` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/guides/timeseries-geo-media |

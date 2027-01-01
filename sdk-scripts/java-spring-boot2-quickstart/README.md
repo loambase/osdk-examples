@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | JDK 8 (`--release 8`) · Spring Boot 2.7 AutoConfig · OAuth2 SP · verifySchema() · 16 PropertyTypes & 17 ValueTypes · QueryDSL Typed Property Descriptors · Functions on Objects via TckEquipmentRef · Lazy iterate() & searchAround · Remote External Function HMAC Dispatcher · Direct CRUD & TckEquipmentPatch · Governed Batch Write · Link/Unlink · Aggregate & Metric · Time-Series · Action & ActionPlan 2PC · DMN/RBAC/Media Upload · CLS & 403 |
-| **SDK Package** | `com.loambase.osdk:loambase-osdk-spring-boot2-starter:0.2.0` (JDK 8+) |
+| **SDK Package** | `com.loambase.osdk:loambase-osdk-spring-boot2-starter:0.2.1` (JDK 8+) |
 | **CLI Generated Dir** | `src/main/java/com/loambase/examples/boot2/generated/` (`--lang java --java-target 8`) |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/java · https://loambase.com/zh/docs/osdk/guides/security-and-errors |
 
 ## Quick Run

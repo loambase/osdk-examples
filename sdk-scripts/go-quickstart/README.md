@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Zero-Dep Go 1.22+ · OAuth2 SP & NewOntologyClientFromEnv · VerifySchema · 16 PropertyTypes & 17 ValueTypes · Typed Field Predicates & OrderBySpec (27 ops) · Consolidated Repository & Ref Functions on Objects · Lazy Iterate & SearchAround · Remote Function HMAC HTTP Handler · Direct CRUD & TckEquipmentPatch · Governed Batch Write · Link/Unlink · Aggregate & Metric · Time-Series · Action & ActionPlan 2PC · DMN/RBAC/Media Upload · CLS & 403 |
-| **SDK Package** | `github.com/loambase/loambase-osdk-go@v0.2.0` (Go 1.22+) |
+| **SDK Package** | `github.com/loambase/loambase-osdk-go@v0.2.1` (Go 1.22+) |
 | **CLI Generated Dir** | `generated/ontology/` (`--lang go --package ontology --agents-md`) |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/go · https://loambase.com/zh/docs/osdk/guides/query-and-traverse |
 
 ## Quick Run

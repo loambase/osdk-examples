@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Hosted TypeScript/ESM Function · Sandboxed Execution · Deterministic Risk Scoring |
-| **SDK Package** | Node 20+ ESM (zero runtime deps) · deploy via `@loambase/osdk-cli@^0.2.0` |
+| **SDK Package** | Node 20+ ESM (zero runtime deps) · deploy via `@loambase/osdk-cli@^0.2.1` |
 | **CLI Generated Dir** | Manifest `function.yaml` (matches `calc_equipment_risk_score` in schema) |
 | **Auth / Env** | None for local unit tests; sandboxed execution on deploy |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/guides/functions-and-ai · https://loambase.com/zh/docs/osdk/typescript |

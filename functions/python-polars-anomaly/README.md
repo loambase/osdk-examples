@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Hosted Python Polars Function · Governed Analytics Slice · BusinessDiffBuilder |
-| **SDK Package** | `loambase-osdk[polars]>=0.2.0` (Python 3.10+) |
+| **SDK Package** | `loambase-osdk[polars]>=0.2.1` (Python 3.10+) |
 | **CLI Generated Dir** | Manifest `function.yaml` (`detect_equipment_anomalies`) |
 | **Auth / Env** | None for local `pytest`; sandboxed execution on deploy |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/guides/functions-and-ai · https://loambase.com/zh/docs/osdk/python |

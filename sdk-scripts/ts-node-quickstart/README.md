@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | OAuth2 SP & fromEnv() · verifySchema() · 16 PropertyTypes & 17 ValueTypes · Palantir $where Predicates (27 ops) · Functions on Objects (Instance & Repository) · Lazy iterate() & searchAround · Direct CRUD & Sparse Update · Governed Batch Write · Link/Unlink · Action & ActionPlan 2PC · Media Upload/Unbind · DMN · CLS & 403 |
-| **SDK Package** | `@loambase/osdk-runtime@^0.2.0` (Node 20+ / TS 5.7) |
+| **SDK Package** | `@loambase/osdk-runtime@^0.2.1` (Node 20+ / TS 5.7) |
 | **CLI Generated Dir** | `src/generated/` (`--lang typescript --target http --agents-md`) |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_CLIENT_ID`, `LOAMBASE_CLIENT_SECRET`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_CLIENT_ID`, `LOAMBASE_CLIENT_SECRET`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/guides/actions-and-workflow |
 
 ## Quick Run

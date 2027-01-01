@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Counterfactual Simulation Operator · 3-Plan KPI Diff · Staged Action Recommendations |
-| **SDK Package** | `loambase-osdk[polars]>=0.2.0` (Python 3.10+) |
+| **SDK Package** | `loambase-osdk[polars]>=0.2.1` (Python 3.10+) |
 | **CLI Generated Dir** | Manifest `function.yaml` (`simulate_line_rebalance`) |
 | **Auth / Env** | None for local `pytest`; sandboxed execution on deploy |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/guides/functions-and-ai · https://loambase.com/zh/docs/osdk/python |

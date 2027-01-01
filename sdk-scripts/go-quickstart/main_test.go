@@ -20,14 +20,12 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 	adminToken := envOrDefault("LOAMBASE_TOKEN", "tck-admin-token")
 	memberToken := envOrDefault("LOAMBASE_MEMBER_TOKEN", "member-token")
 	tenantBToken := envOrDefault("LOAMBASE_TENANT_B_TOKEN", "tenant-b-token")
-	tenantBId := envOrDefault("LOAMBASE_TENANT_B_ID", "tenant-2")
 	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
-	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	report, err := runQuickstart(ctx, baseURL, adminToken, memberToken, workspaceID, tenantID)
+	report, err := runQuickstart(ctx, baseURL, adminToken, memberToken, workspaceID)
 	if err != nil {
 		t.Fatalf("runQuickstart failed: %v", err)
 	}
@@ -87,7 +85,6 @@ func TestGoQuickstartAgainstServer(t *testing.T) {
 		BaseURL:     baseURL,
 		Token:       tenantBToken,
 		WorkspaceID: workspaceID,
-		TenantID:    tenantBId,
 	})
 	if err != nil {
 		t.Fatalf("new tenant-b client: %v", err)

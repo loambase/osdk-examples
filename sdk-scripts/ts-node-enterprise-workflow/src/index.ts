@@ -10,14 +10,12 @@ import {
 const baseUrl = process.env.LOAMBASE_BASE_URL || 'http://127.0.0.1:18080';
 const token = process.env.LOAMBASE_TOKEN || 'tck-admin-token';
 const workspaceId = process.env.LOAMBASE_WORKSPACE_ID || 'ws_tck_standard';
-const tenantId = process.env.LOAMBASE_TENANT_ID || 'tenant-1';
 
 async function main(): Promise<void> {
   const sdk = new OntologySdk({
     baseUrl,
     authToken: token,
     workspaceId,
-    tenantId,
   });
 
   // Verify generated semantic ValueTypes catalog (15 system + 2 custom = 17)

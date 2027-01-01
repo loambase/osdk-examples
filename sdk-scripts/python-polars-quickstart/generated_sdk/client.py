@@ -795,7 +795,6 @@ class OntologyClient(LoambaseClient):
         self,
         base_url: str,
         token: Optional[str] = None,
-        tenant_id: str = "tenant-1",
         workspace_id: str = "ws_tck_standard",
         timeout: float = 60.0,
         http_client: Optional[httpx.Client] = None,
@@ -812,7 +811,6 @@ class OntologyClient(LoambaseClient):
         super().__init__(
             base_url=base_url,
             token=token,
-            tenant_id=tenant_id,
             workspace_id=workspace_id,
             timeout=timeout,
             http_client=http_client,
@@ -864,7 +862,6 @@ class AsyncOntologyClient(AsyncLoambaseClient):
         self,
         base_url: str,
         token: Optional[str] = None,
-        tenant_id: str = "tenant-1",
         workspace_id: str = "ws_tck_standard",
         timeout: float = 60.0,
         http_client: Optional[httpx.AsyncClient] = None,
@@ -881,7 +878,6 @@ class AsyncOntologyClient(AsyncLoambaseClient):
         super().__init__(
             base_url=base_url,
             token=token,
-            tenant_id=tenant_id,
             workspace_id=workspace_id,
             timeout=timeout,
             http_client=http_client,

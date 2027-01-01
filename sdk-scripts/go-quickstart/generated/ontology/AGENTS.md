@@ -20,7 +20,7 @@ func main() {
 		BaseURL:     "http://127.0.0.1:8080",
 		Token:       "<PAT_OR_JWT>",
 		WorkspaceID: "ws_tck_standard",
-		TenantID:    "tenant-1",
+	// Recommended for production: use NewOntologyClientFromEnv() with LOAMBASE_CLIENT_ID + LOAMBASE_CLIENT_SECRET
 	})
 	if err != nil {
 		log.Fatal(err)

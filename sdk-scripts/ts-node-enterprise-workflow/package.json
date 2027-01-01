@@ -9,7 +9,7 @@
     "start": "tsx src/index.ts"
   },
   "dependencies": {
-    "@loambase/osdk-runtime": "^0.2.0"
+    "@loambase/osdk-runtime": "^0.2.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -19,7 +19,7 @@
 
     <properties>
         <maven.compiler.release>8</maven.compiler.release>
-        <loambase.osdk.version>0.2.0</loambase.osdk.version>
+        <loambase.osdk.version>0.2.1</loambase.osdk.version>
     </properties>
 
     <dependencies>

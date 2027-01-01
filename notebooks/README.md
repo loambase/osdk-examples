@@ -7,9 +7,9 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | Jupyter Lab · CLI-Generated Python Models · Polars Analytics Slices · Time-Series · Hosted Functions |
-| **SDK Package** | `loambase-osdk[polars]>=0.2.0` + Jupyter (Python 3.10+) |
+| **SDK Package** | `loambase-osdk[polars]>=0.2.1` + Jupyter (Python 3.10+) |
 | **CLI Generated Dir** | Imports `../sdk-scripts/python-polars-quickstart/generated_sdk/` |
-| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID`, `LOAMBASE_TENANT_ID` |
+| **Auth / Env** | `LOAMBASE_BASE_URL`, `LOAMBASE_TOKEN`, `LOAMBASE_WORKSPACE_ID` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/python · https://loambase.com/zh/docs/osdk/guides/timeseries-geo-media |
 
 ## Quick Run

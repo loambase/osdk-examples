@@ -7,7 +7,7 @@
 | Dimension | Details |
 | :--- | :--- |
 | **Covers** | CLI Bridge Types · 9 Vue Composables · Query & Aggregate · 1:N Traverse · Time-Series · Single & Multi-Instance Batch Actions · RBAC & CLS |
-| **SDK Package** | `@loambase/osdk-vue@^0.2.0` (Vue 3.5 + Vite 6) |
+| **SDK Package** | `@loambase/osdk-vue@^0.2.1` (Vue 3.5 + Vite 6) |
 | **CLI Generated Dir** | `src/generated/` (`--lang typescript --target bridge`) |
 | **Auth / Env** | Offline fixtures (`pnpm dev`); zero-token Bridge via `osdk app dev` |
 | **Site Guide** | https://loambase.com/zh/docs/osdk/typescript · https://loambase.com/zh/docs/osdk/guides/query-and-traverse |

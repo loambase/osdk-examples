@@ -24,8 +24,6 @@ const adminToken = process.env.LOAMBASE_TOKEN || '';
 const memberToken = process.env.LOAMBASE_MEMBER_TOKEN || 'member-token';
 const tenantBToken = process.env.LOAMBASE_TENANT_B_TOKEN || 'tenant-b-token';
 const workspaceId = process.env.LOAMBASE_WORKSPACE_ID || 'ws_tck_standard';
-const tenantId = process.env.LOAMBASE_TENANT_ID || 'tenant-1';
-const tenantBId = process.env.LOAMBASE_TENANT_B_ID || 'tenant-2';
 const runTag = process.env.LOAMBASE_RUN_TAG || Date.now().toString(36);
 
 function isActionSuccessStatus(status: string | undefined): boolean {
@@ -51,14 +49,12 @@ async function main(): Promise<void> {
     tokenUrl,
     clientId: process.env.LOAMBASE_CLIENT_ID || 'ts-node-service',
     clientSecret: process.env.LOAMBASE_CLIENT_SECRET || 'demo-secret',
-    tenantId,
   });
 
   const spSdk = OntologySdk.fromEnv({
     baseUrl,
     authToken: tokenProvider,
     workspaceId,
-    tenantId,
   });
   const sv = await spSdk.verifySchema();
   assert.equal(sv.matches, true, `Schema drift detected: expected=${sv.expectedFingerprint} live=${sv.liveFingerprint}`);
@@ -70,7 +66,6 @@ async function main(): Promise<void> {
         baseUrl,
         authToken: adminToken,
         workspaceId,
-        tenantId,
       })
     : spSdk;
 
@@ -443,7 +438,6 @@ async function main(): Promise<void> {
       baseUrl,
       authToken: memberToken,
       workspaceId,
-      tenantId,
     });
     try {
       await memberWriteSdk.tckEquipment.create({
@@ -632,7 +626,6 @@ async function main(): Promise<void> {
     baseUrl,
     authToken: memberToken,
     workspaceId,
-    tenantId,
   });
   const maskedPage = await memberSdk.tckEquipment.query().limit(5).execute();
   assert.equal(maskedPage.total, 1, 'Expected WS_MEMBER RLS to return only 1 RUNNING row');
@@ -660,7 +653,6 @@ async function main(): Promise<void> {
     baseUrl,
     authToken: tenantBToken,
     workspaceId,
-    tenantId: tenantBId,
   });
   let caughtForbidden = false;
   try {
