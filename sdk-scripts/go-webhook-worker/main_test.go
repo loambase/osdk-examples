@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
@@ -22,30 +25,64 @@ func TestWebhookWorkerEndToEndWithServicePrincipal(t *testing.T) {
 		t.Fatalf("expected 17 generated ValueTypes, got %d", len(ontology.ValueTypeMetaByName))
 	}
 
+	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
+	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
+	tokenURL := envOrDefault("LOAMBASE_TOKEN_URL", baseURL+"/api/v1/iam/oauth/token")
+	clientID := envOrDefault("LOAMBASE_CLIENT_ID", "edge-webhook-worker")
+	clientSecret := envOrDefault("LOAMBASE_CLIENT_SECRET", "demo-secret")
+	runTag := envOrDefault("LOAMBASE_RUN_TAG", fmt.Sprintf("%d", time.Now().UnixNano()))
+
 	sp, err := osdk.NewServicePrincipalTokenProvider(osdk.ServicePrincipalConfig{
-		TokenURL:     baseURL + "/oauth/token",
-		ClientID:     "edge-webhook-worker",
-		ClientSecret: "demo-secret",
-		TenantID:     envOrDefault("LOAMBASE_TENANT_ID", "tenant-1"),
+		TokenURL:     tokenURL,
+		ClientID:     clientID,
+		ClientSecret: clientSecret,
+		TenantID:     tenantID,
 	})
 	if err != nil {
 		t.Fatalf("new service principal provider: %v", err)
 	}
 
-	client, err := ontology.NewOntologyClient(osdk.Config{
+	spClient, err := ontology.NewOntologyClient(osdk.Config{
 		BaseURL:       baseURL,
 		TokenProvider: sp,
-		WorkspaceID:   envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID),
-		TenantID:      envOrDefault("LOAMBASE_TENANT_ID", "tenant-1"),
+		WorkspaceID:   workspaceID,
+		TenantID:      tenantID,
 		Timeout:       30 * time.Second,
 	})
 	if err != nil {
-		t.Fatalf("new ontology client: %v", err)
+		t.Fatalf("new ontology SP client: %v", err)
 	}
 
-	worker := NewWebhookWorker(client)
+	actionClient := spClient
+	if pat := os.Getenv("LOAMBASE_TOKEN"); pat != "" {
+		actionClient, err = ontology.NewOntologyClient(osdk.Config{
+			BaseURL:     baseURL,
+			Token:       pat,
+			WorkspaceID: workspaceID,
+			TenantID:    tenantID,
+			Timeout:     30 * time.Second,
+		})
+		if err != nil {
+			t.Fatalf("new ontology PAT action client: %v", err)
+		}
+	}
+
+	// Restore EQ-001 notes_rich after dispatch_maintenance side effect so baseline stays clean across runs
+	defer func() {
+		restoreCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_, _ = actionClient.TckEquipment().Ref("EQ-001").Update(
+			restoreCtx,
+			ontology.NewTckEquipmentPatch().
+				SetStatus(ontology.TckEquipmentStatusRunning).
+				SetNotesRich("<p>主轴高精度校准完成</p>"),
+		)
+	}()
+
+	eventID := "evt-2026-" + runTag
+	worker := NewWebhookWorker(spClient, actionClient)
 	body, _ := json.Marshal(AutomationWebhookEvent{
-		EventID:    "evt-2026-001",
+		EventID:    eventID,
 		ObjectName: ontology.ObjectTckEquipment,
 		PrimaryKey: "EQ-001",
 		Trigger:    "spindle_temp_overheat",
@@ -63,7 +100,7 @@ func TestWebhookWorkerEndToEndWithServicePrincipal(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if resp.EventID != "evt-2026-001" || resp.EquipID != "EQ-001" || resp.StatusLabel != "运行中" || resp.SeriesPoints != 3 || resp.PeakTempC < 50 || resp.RiskScore < 0.7 || resp.RiskLevel != "HIGH" || !resp.ActionTaken || resp.ActionStatus != "SUCCESS" || resp.WorkOrderID == "" {
+	if resp.EventID != eventID || resp.EquipID != "EQ-001" || resp.StatusLabel != "运行中" || resp.SeriesPoints != 3 || resp.PeakTempC < 50 || resp.RiskScore < 0.7 || resp.RiskLevel != "HIGH" || !resp.ActionTaken || resp.ActionRunID == "" || !isActionSuccessStatus(resp.ActionStatus) {
 		t.Fatalf("unexpected worker response: %+v", resp)
 	}
 }

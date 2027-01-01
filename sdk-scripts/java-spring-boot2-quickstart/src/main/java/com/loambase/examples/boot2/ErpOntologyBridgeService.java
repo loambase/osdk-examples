@@ -13,6 +13,7 @@ import com.loambase.examples.boot2.generated.models.TckEquipment;
 import com.loambase.examples.boot2.generated.models.TckEquipmentCreateInput;
 import com.loambase.examples.boot2.generated.models.TckEquipmentPatch;
 import com.loambase.examples.boot2.generated.models.TckWorkOrder;
+import com.loambase.examples.boot2.generated.models.TckWorkOrderCreateInput;
 import com.loambase.examples.boot2.generated.repositories.TckEquipmentRef;
 import com.loambase.osdk.runtime.LoambaseClient;
 import com.loambase.osdk.runtime.SchemaVerificationResult;
@@ -20,6 +21,7 @@ import com.loambase.osdk.runtime.action.ActionResult;
 import com.loambase.osdk.runtime.action.ActionStagePlanItem;
 import com.loambase.osdk.runtime.action.ActionStagePlanRequest;
 import com.loambase.osdk.runtime.action.ActionStagePlanResult;
+import com.loambase.osdk.runtime.decision.DecisionVerdict;
 import com.loambase.osdk.runtime.error.LoambaseException;
 import com.loambase.osdk.runtime.metric.MetricResult;
 import com.loambase.osdk.runtime.mutation.BatchWriteItem;
@@ -39,6 +41,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -104,7 +107,9 @@ public class ErpOntologyBridgeService {
         return ontology.tckEquipment().query()
                 .where(FilterExpr.and(
                         TckEquipment.EQUIP_NAME.ilike("%龙门%"),
+                        TckEquipment.TAGS.contains("cnc-5axis"),
                         TckEquipment.LOCATION_POINT.geoBbox(114.30, 30.59, 114.31, 30.595),
+                        TckEquipment.SPINDLE_TEMP_TS.tsHasData(),
                         TckEquipment.SPINDLE_TEMP_TS.tsAggCompare("MAX", "GTE", 50.0)))
                 .limit(10)
                 .fetchPage();
@@ -128,7 +133,30 @@ public class ErpOntologyBridgeService {
 
     public TimeSeriesResult querySpindleTemperature(String equipId) {
         TckEquipmentRef eq = ontology.tckEquipment().ref(equipId);
-        return eq.querySpindleTempTs(TimeSeriesQuery.builder().maxPoints(500).build());
+        return eq.querySpindleTempTs(TimeSeriesQuery.builder()
+                .startTime("2026-01-01T00:00:00Z")
+                .endTime("2027-01-01T00:00:00Z")
+                .maxPoints(500)
+                .build());
+    }
+
+    public List<Map<String, Object>> listEquipmentMedia(String equipId) {
+        return ontology.media().list(TckEquipment.OBJECT_NAME, equipId);
+    }
+
+    public void restoreBaselineEquipment() {
+        ontology.tckEquipment().update(
+                "EQ-001",
+                TckEquipmentPatch.builder()
+                        .status(TckEquipmentStatus.RUNNING)
+                        .notesRich("<p>主轴高精度校准完成</p>")
+                        .build());
+        ontology.tckEquipment().update(
+                "EQ-002",
+                TckEquipmentPatch.builder()
+                        .status(TckEquipmentStatus.FAULT)
+                        .notesRich("<p>待换保护镜片</p>")
+                        .build());
     }
 
     public CalcEquipmentRiskScoreOutput computeRiskScore(String equipId) {
@@ -186,93 +214,197 @@ public class ErpOntologyBridgeService {
         return out;
     }
 
-    public Map<String, Object> runGovernedWriteLifecycle(String prefix) {
-        String pk1 = prefix + "1";
-        String pk2 = prefix + "2";
-        String pk3 = prefix + "3";
-        String pk4 = prefix + "4";
-        String pkBad = prefix + "5";
-        String woPk = "WO-" + prefix.replace("EQ-", "") + "1";
+    public Map<String, Object> runGovernedWriteLifecycle(String prefix, String runTag) {
+        String pk1 = prefix + "1-" + runTag;
+        String pk2 = prefix + "2-" + runTag;
+        String pk3 = prefix + "3-" + runTag;
+        String pk4 = prefix + "4-" + runTag;
+        String pkBad = prefix + "5-" + runTag;
+        String pkAtom = prefix + "ATOM-" + runTag;
+        String woPk = "WO-" + prefix.replace("EQ-", "") + "1-" + runTag;
 
-        TckEquipmentCreateInput createInput = TckEquipmentCreateInput.builder()
-                .equipId(pk1)
-                .equipName("Java 8 写回测试设备 W1")
-                .status(TckEquipmentStatus.RUNNING)
-                .lineNo(Integer.valueOf(3))
-                .oeePct(Double.valueOf(86.0))
-                .build();
-        ontology.tckEquipment().create(createInput, "java8-create-" + pk1);
-        TckEquipment created = ontology.tckEquipment().getByPrimaryKey(pk1)
-                .orElseThrow(() -> new IllegalStateException("Expected created record " + pk1));
+        Map<String, Object> specPayload = new LinkedHashMap<String, Object>();
+        specPayload.put("powerKw", Double.valueOf(30.5));
+        specPayload.put("vendor", "OSDK-Java8-Test");
 
-        TckEquipmentPatch patch = TckEquipmentPatch.builder()
-                .status(TckEquipmentStatus.IDLE)
-                .oeePct(Double.valueOf(84.0))
-                .build();
-        ontology.tckEquipment().update(pk1, patch, "java8-update-" + pk1);
-        TckEquipment updated = ontology.tckEquipment().getByPrimaryKey(pk1)
-                .orElseThrow(() -> new IllegalStateException("Expected updated record " + pk1));
+        Map<String, Object> locPoint = new LinkedHashMap<String, Object>();
+        locPoint.put("type", "Point");
+        locPoint.put("coordinates", Arrays.asList(Double.valueOf(114.306), Double.valueOf(30.593)));
 
-        ontology.tckEquipment().upsert(TckEquipmentCreateInput.builder()
-                .equipId(pk1)
-                .equipName(created.getEquipName())
-                .status(TckEquipmentStatus.RUNNING)
-                .oeePct(Double.valueOf(89.0))
-                .build());
+        List<List<Double>> ring = Arrays.asList(
+                Arrays.asList(Double.valueOf(114.30), Double.valueOf(30.59)),
+                Arrays.asList(Double.valueOf(114.31), Double.valueOf(30.59)),
+                Arrays.asList(Double.valueOf(114.31), Double.valueOf(30.60)),
+                Arrays.asList(Double.valueOf(114.30), Double.valueOf(30.60)),
+                Arrays.asList(Double.valueOf(114.30), Double.valueOf(30.59)));
+        Map<String, Object> safetyZone = new LinkedHashMap<String, Object>();
+        safetyZone.put("type", "Polygon");
+        safetyZone.put("coordinates", Collections.singletonList(ring));
 
-        BatchWriteResult<TckEquipment> atomicBatch = ontology.tckEquipment().batchUpsert(
-                Arrays.asList(
-                        TckEquipmentCreateInput.builder()
-                                .equipId(pk2)
-                                .equipName("Java 8 批量设备 W2")
-                                .status(TckEquipmentStatus.RUNNING)
-                                .oeePct(Double.valueOf(87.0))
-                                .build(),
-                        TckEquipmentCreateInput.builder()
-                                .equipId(pk3)
-                                .equipName("Java 8 批量设备 W3")
-                                .status(TckEquipmentStatus.IDLE)
-                                .oeePct(Double.valueOf(78.5))
-                                .build()),
-                true);
+        try {
+            TckEquipmentCreateInput createInput = TckEquipmentCreateInput.builder()
+                    .equipId(pk1)
+                    .equipName("Java 8 写回测试设备 W1")
+                    .status(TckEquipmentStatus.RUNNING)
+                    .lineNo(Integer.valueOf(3))
+                    .oeePct(Double.valueOf(86.0))
+                    .spindleTorqueNm(Double.valueOf(350.0))
+                    .unitCostCny(new BigDecimal("950000.50"))
+                    .isCritical(Boolean.TRUE)
+                    .commissionedDate(LocalDate.parse("2025-06-01"))
+                    .lastHeartbeatAt(Instant.parse("2026-06-15T10:00:00Z"))
+                    .tags(Arrays.<Object>asList("java8-crud", "cnc-5axis"))
+                    .specPayload(specPayload)
+                    .locationPoint(locPoint)
+                    .safetyZone(safetyZone)
+                    .build();
+            ontology.tckEquipment().create(createInput, "java8-create-" + pk1);
+            TckEquipment created = ontology.tckEquipment().getByPrimaryKey(pk1)
+                    .orElseThrow(() -> new IllegalStateException("Expected created record " + pk1));
 
-        Map<String, Object> invalidItem = new LinkedHashMap<String, Object>();
-        invalidItem.put(TckEquipment.FIELD_EQUIP_ID, pkBad);
-        invalidItem.put(TckEquipment.FIELD_EQUIP_NAME, "Java 8 越界设备 W5");
-        invalidItem.put(TckEquipment.FIELD_OEE_PCT, Double.valueOf(150.0));
-        BatchWriteResult<TckEquipment> partialBatch = ontology.tckEquipment().batchWrite(
-                BatchWriteRequest.builder()
-                        .mode(BatchWriteMode.UPSERT)
-                        .atomic(false)
-                        .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(
-                                pk4,
-                                TckEquipmentCreateInput.builder()
-                                        .equipId(pk4)
-                                        .equipName("Java 8 局部成功设备 W4")
-                                        .status(TckEquipmentStatus.RUNNING)
-                                        .oeePct(Double.valueOf(84.5))
-                                        .build()))
-                        .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(pkBad, invalidItem))
+            // Duplicate PK create must be rejected (409)
+            int dupPkStatus = 0;
+            try {
+                ontology.tckEquipment().create(TckEquipmentCreateInput.builder()
+                        .equipId("EQ-001")
+                        .equipName("Duplicate PK Guard")
                         .build());
+            } catch (LoambaseException ex) {
+                dupPkStatus = ex.getStatusCode();
+            }
 
-        ontology.tckEquipment().linkEquipmentWorkOrders(pk1, woPk);
-        PageResult<TckWorkOrder> linkedOrders = ontology.tckEquipment().traverseEquipmentWorkOrders(pk1);
-        ontology.tckEquipment().unlinkEquipmentWorkOrders(pk1, woPk);
+            // ValueType constraint violation (oee_pct > 100) must be rejected (400)
+            int vtViolationStatus = 0;
+            try {
+                ontology.tckEquipment().create(TckEquipmentCreateInput.builder()
+                        .equipId(prefix + "VT-" + runTag)
+                        .equipName("ValueType Guard")
+                        .oeePct(Double.valueOf(150.0))
+                        .build());
+            } catch (LoambaseException ex) {
+                vtViolationStatus = ex.getStatusCode();
+            }
 
-        ontology.tckEquipment().batchDelete(Arrays.asList(pk2, pk3, pk4), true);
-        ontology.tckEquipment().delete(pk1);
+            TckEquipmentPatch patch = TckEquipmentPatch.builder()
+                    .status(TckEquipmentStatus.IDLE)
+                    .oeePct(Double.valueOf(84.0))
+                    .build();
+            ontology.tckEquipment().update(pk1, patch, "java8-update-" + pk1);
+            TckEquipment updated = ontology.tckEquipment().getByPrimaryKey(pk1)
+                    .orElseThrow(() -> new IllegalStateException("Expected updated record " + pk1));
 
-        Map<String, Object> summary = new LinkedHashMap<String, Object>();
-        summary.put("createdEquipId", created.getEquipId());
-        summary.put("updatedStatus", updated.getStatus());
-        summary.put("updatedOeePct", updated.getOeePct());
-        summary.put("preservedEquipName", updated.getEquipName());
-        summary.put("atomicSucceeded", Integer.valueOf(atomicBatch.getSucceededCount()));
-        summary.put("partialSucceeded", Integer.valueOf(partialBatch.getSucceededCount()));
-        summary.put("partialFailed", Integer.valueOf(partialBatch.getFailedCount()));
-        summary.put("linkedCount", Integer.valueOf(linkedOrders.getRecords().size()));
-        summary.put("linkedWoId", linkedOrders.getRecords().isEmpty() ? null : linkedOrders.getRecords().get(0).getWoId());
-        return summary;
+            ontology.tckEquipment().upsert(TckEquipmentCreateInput.builder()
+                    .equipId(pk1)
+                    .equipName(created.getEquipName())
+                    .status(TckEquipmentStatus.RUNNING)
+                    .oeePct(Double.valueOf(89.0))
+                    .build());
+
+            BatchWriteResult<TckEquipment> atomicBatch = ontology.tckEquipment().batchUpsert(
+                    Arrays.asList(
+                            TckEquipmentCreateInput.builder()
+                                    .equipId(pk2)
+                                    .equipName("Java 8 批量设备 W2")
+                                    .status(TckEquipmentStatus.RUNNING)
+                                    .oeePct(Double.valueOf(87.0))
+                                    .build(),
+                            TckEquipmentCreateInput.builder()
+                                    .equipId(pk3)
+                                    .equipName("Java 8 批量设备 W3")
+                                    .status(TckEquipmentStatus.IDLE)
+                                    .oeePct(Double.valueOf(78.5))
+                                    .build()),
+                    true);
+
+            // Atomic batch rollback check: item 0 valid + item 1 duplicate PK EQ-001 -> must fail AND roll back item 0
+            boolean atomicRollbackFailed = false;
+            try {
+                ontology.tckEquipment().batchWrite(
+                        BatchWriteRequest.builder()
+                                .mode(BatchWriteMode.CREATE)
+                                .atomic(true)
+                                .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(
+                                        pkAtom,
+                                        TckEquipmentCreateInput.builder()
+                                                .equipId(pkAtom)
+                                                .equipName("Java 8 Atomic Rollback Probe")
+                                                .status(TckEquipmentStatus.RUNNING)
+                                                .oeePct(Double.valueOf(85.0))
+                                                .build()))
+                                .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(
+                                        "EQ-001",
+                                        TckEquipmentCreateInput.builder()
+                                                .equipId("EQ-001")
+                                                .equipName("Duplicate EQ-001 Triggers Rollback")
+                                                .status(TckEquipmentStatus.RUNNING)
+                                                .oeePct(Double.valueOf(80.0))
+                                                .build()))
+                                .build());
+            } catch (LoambaseException ex) {
+                atomicRollbackFailed = ex.getStatusCode() == 409 || ex.getStatusCode() == 400;
+            }
+            long atomCountAfterRollback = ontology.tckEquipment().query()
+                    .where(TckEquipment.EQUIP_ID.eq(pkAtom))
+                    .limit(5)
+                    .fetchPage()
+                    .getRecords()
+                    .size();
+
+            Map<String, Object> invalidItem = new LinkedHashMap<String, Object>();
+            invalidItem.put(TckEquipment.FIELD_EQUIP_ID, pkBad);
+            invalidItem.put(TckEquipment.FIELD_EQUIP_NAME, "Java 8 越界设备 W5");
+            invalidItem.put(TckEquipment.FIELD_OEE_PCT, Double.valueOf(150.0));
+            BatchWriteResult<TckEquipment> partialBatch = ontology.tckEquipment().batchWrite(
+                    BatchWriteRequest.builder()
+                            .mode(BatchWriteMode.UPSERT)
+                            .atomic(false)
+                            .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(
+                                    pk4,
+                                    TckEquipmentCreateInput.builder()
+                                            .equipId(pk4)
+                                            .equipName("Java 8 局部成功设备 W4")
+                                            .status(TckEquipmentStatus.RUNNING)
+                                            .oeePct(Double.valueOf(84.5))
+                                            .build()))
+                            .addItem(BatchWriteItem.ofPrimaryKeyAndProperties(pkBad, invalidItem))
+                            .build());
+
+            // Create real target work order before link -> traverse -> unlink -> delete
+            ontology.tckWorkOrder().create(TckWorkOrderCreateInput.builder()
+                    .woId(woPk)
+                    .equipId(pk1)
+                    .severity(TckWorkOrderSeverity.HIGH)
+                    .estimatedCost(new BigDecimal("1200.00"))
+                    .plannedDurationMin(Double.valueOf(60.0))
+                    .assigneeEmail("ops@example.com")
+                    .build());
+            ontology.tckEquipment().linkEquipmentWorkOrders(pk1, woPk);
+            PageResult<TckWorkOrder> linkedOrders = ontology.tckEquipment().traverseEquipmentWorkOrders(pk1);
+            ontology.tckEquipment().unlinkEquipmentWorkOrders(pk1, woPk);
+            ontology.tckWorkOrder().delete(woPk);
+            PageResult<TckWorkOrder> afterUnlinkOrders = ontology.tckEquipment().traverseEquipmentWorkOrders(pk1);
+
+            Map<String, Object> summary = new LinkedHashMap<String, Object>();
+            summary.put("createdEquipId", created.getEquipId());
+            summary.put("dupPkStatus", Integer.valueOf(dupPkStatus));
+            summary.put("vtViolationStatus", Integer.valueOf(vtViolationStatus));
+            summary.put("updatedStatus", updated.getStatus());
+            summary.put("updatedOeePct", updated.getOeePct());
+            summary.put("preservedEquipName", updated.getEquipName());
+            summary.put("atomicSucceeded", Integer.valueOf(atomicBatch.getSucceededCount()));
+            summary.put("atomicRollbackFailed", Boolean.valueOf(atomicRollbackFailed));
+            summary.put("atomicRollbackClean", Boolean.valueOf(atomCountAfterRollback == 0L));
+            summary.put("partialSucceeded", Integer.valueOf(partialBatch.getSucceededCount()));
+            summary.put("partialFailed", Integer.valueOf(partialBatch.getFailedCount()));
+            summary.put("linkedCount", Integer.valueOf(linkedOrders.getRecords().size()));
+            summary.put("linkedWoId", linkedOrders.getRecords().isEmpty() ? null : linkedOrders.getRecords().get(0).getWoId());
+            summary.put("afterUnlinkCount", Integer.valueOf(afterUnlinkOrders.getRecords().size()));
+            return summary;
+        } finally {
+            try { ontology.tckWorkOrder().delete(woPk); } catch (RuntimeException ignored) {}
+            try { ontology.tckEquipment().batchDelete(Arrays.asList(pk2, pk3, pk4, pkAtom), true); } catch (RuntimeException ignored) {}
+            try { ontology.tckEquipment().delete(pk1); } catch (RuntimeException ignored) {}
+        }
     }
 
     public ActionResult dispatchMaintenance(String equipId, String priority, String reason, String idempotencyKey) {
@@ -286,13 +418,13 @@ public class ErpOntologyBridgeService {
         return ontology.tckEquipment().executeDispatchMaintenance(equipId, input, idempotencyKey);
     }
 
-    public ActionResult stageAndRollbackDemo(String equipId) {
+    public ActionResult stageAndRollbackDemo(String equipId, String idempotencyKey) {
         TckEquipmentDispatchMaintenanceInput input = TckEquipmentDispatchMaintenanceInput.builder()
                 .priority("MEDIUM")
                 .reason("Boot 2.7 2PC rollback check")
                 .budgetLimitCny(new BigDecimal("5000.00"))
                 .build();
-        ActionResult staged = ontology.tckEquipment().stageDispatchMaintenance(equipId, input, "boot2-2pc-rollback-001");
+        ActionResult staged = ontology.tckEquipment().stageDispatchMaintenance(equipId, input, idempotencyKey);
         return ontology.actions().rollback(staged.getRunId());
     }
 
@@ -310,7 +442,7 @@ public class ErpOntologyBridgeService {
                 .addAction(ActionStagePlanItem.builder()
                         .objectName(TckEquipment.OBJECT_NAME)
                         .actionName("dispatch_maintenance")
-                        .primaryKeyValue("EQ-001")
+                        .primaryKeyValue("EQ-002")
                         .input(TckEquipmentDispatchMaintenanceInput.builder()
                                 .priority("MEDIUM")
                                 .reason("Boot 2.7 ActionPlan commit step")
@@ -347,26 +479,29 @@ public class ErpOntologyBridgeService {
         return ontology.actions().rollbackPlan(staged.getStageId(), "demo rollback");
     }
 
-    public Map<String, Object> evaluateTier2GovernanceAndMedia(String equipId) {
-        Map<String, Object> dmn = ontology.decision().evaluate(
-                "equip_overheat_guard",
-                Collections.<String, Object>singletonMap(
-                        "input",
-                        Collections.<String, Object>singletonMap("spindleTempC", Double.valueOf(82.0))));
+    public Map<String, Object> evaluateTier2GovernanceAndMedia(String equipId, String runTag) {
+        Map<String, Object> dmnReq = new LinkedHashMap<String, Object>();
+        dmnReq.put("objectId", "EQ-001");
+        dmnReq.put("evidenceOverrides", Collections.<String, Object>singletonMap("spindleTempC", Double.valueOf(82.0)));
+        DecisionVerdict dmnVerdict = ontology.decision().evaluateVerdict("equip_overheat_guard", dmnReq);
         boolean canWrite = ontology.permissions().can("OBJECT", TckEquipment.OBJECT_NAME, "WRITE");
         Map<String, Object> uploaded = ontology.media().upload(
                 TckEquipment.OBJECT_NAME,
                 equipId,
                 TckEquipment.FIELD_MANUAL_DOC,
-                "java8-check.txt",
-                "Java8 media check".getBytes(StandardCharsets.UTF_8),
+                "java8-check-" + runTag + ".txt",
+                ("Java8 media check " + runTag).getBytes(StandardCharsets.UTF_8),
                 "text/plain",
                 "Java 8 quickstart check");
-        String bindingId = String.valueOf(uploaded.get("bindingId"));
-        ontology.media().unbind(TckEquipment.OBJECT_NAME, equipId, bindingId);
+        String bindingId = uploaded.get("bindingId") != null ? String.valueOf(uploaded.get("bindingId")) : null;
+        if (bindingId != null && !bindingId.isEmpty()) {
+            ontology.media().unbind(TckEquipment.OBJECT_NAME, equipId, bindingId);
+        }
 
         Map<String, Object> out = new LinkedHashMap<String, Object>();
-        out.put("dmnVerdict", dmn.get("verdict"));
+        out.put("dmnVerdict", dmnVerdict.getVerdict());
+        out.put("dmnStatus", dmnVerdict.getStatus());
+        out.put("dmnGateTriggered", Boolean.valueOf(dmnVerdict.isGateTriggered()));
         out.put("canWriteEquipment", Boolean.valueOf(canWrite));
         out.put("uploadedAssetId", uploaded.get("assetId"));
         out.put("uploadedBindingId", bindingId);

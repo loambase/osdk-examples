@@ -118,7 +118,7 @@ async function evaluateRisk(): Promise<void> {
 async function dispatchMaintenance(row: TckEquipment): Promise<void> {
   await runAction<TckEquipmentDispatchMaintenanceInput>('tck_equipment', 'dispatch_maintenance', {
     primaryKeyValue: row.equip_id,
-    idempotencyKey: `vue-starter-${row.equip_id}`,
+    idempotencyKey: `vue-starter-${row.equip_id}-${Date.now()}`,
     input: {
       priority: 'HIGH',
       reason: `Vue starter preventive inspection for ${row.equip_name}`,
@@ -131,7 +131,7 @@ async function batchMarkIdle(): Promise<void> {
   if (selectedIds.value.length === 0) return;
   await runAction<TckEquipmentBatchMarkStatusInput>('tck_equipment', 'batch_mark_status', {
     primaryKeyValues: selectedIds.value,
-    idempotencyKey: `vue-starter-batch-${selectedIds.value.join('-')}`,
+    idempotencyKey: `vue-starter-batch-${selectedIds.value.join('-')}-${Date.now()}`,
     input: {
       target_status: 'IDLE',
     },

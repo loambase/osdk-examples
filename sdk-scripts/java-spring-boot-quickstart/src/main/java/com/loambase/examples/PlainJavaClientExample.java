@@ -66,23 +66,41 @@ public final class PlainJavaClientExample {
         MetricResult metric = adminOntology.tckEquipment().evaluateAvgOeePct();
 
         // Direct CRUD + sparse patch + cleanup on standalone client
-        adminOntology.tckEquipment().create(TckEquipmentCreateInput.builder()
-                .equipId("EQ-J17-W9")
-                .equipName("Plain Java 写回设备 W9")
-                .status(TckEquipmentStatus.RUNNING)
-                .oeePct(88.0)
-                .build());
-        adminOntology.tckEquipment().update(
-                "EQ-J17-W9",
-                TckEquipmentPatch.builder().status(TckEquipmentStatus.IDLE).oeePct(84.0).build());
-        TckEquipment patched = adminOntology.tckEquipment().getByPrimaryKey("EQ-J17-W9").orElseThrow();
-        adminOntology.tckEquipment().delete("EQ-J17-W9");
+        String runTag = envOrDefault("LOAMBASE_RUN_TAG", Long.toString(System.currentTimeMillis(), 36));
+        String plainPk = "EQ-J17-W9-" + runTag;
+        TckEquipment patched;
+        try {
+            adminOntology.tckEquipment().create(TckEquipmentCreateInput.builder()
+                    .equipId(plainPk)
+                    .equipName("Plain Java 写回设备 W9")
+                    .status(TckEquipmentStatus.RUNNING)
+                    .oeePct(88.0)
+                    .build());
+            adminOntology.tckEquipment().update(
+                    plainPk,
+                    TckEquipmentPatch.builder().status(TckEquipmentStatus.IDLE).oeePct(84.0).build());
+            patched = adminOntology.tckEquipment().getByPrimaryKey(plainPk).orElseThrow();
+        } finally {
+            try { adminOntology.tckEquipment().delete(plainPk); } catch (RuntimeException ignored) {}
+        }
 
-        TckEquipmentDispatchMaintenanceInput stageInput = new TckEquipmentDispatchMaintenanceInput(
-                "HIGH", "Plain Java client preventive check", new BigDecimal("5000.00"));
-        ActionResult staged = adminOntology.tckEquipment()
-                .stageDispatchMaintenance("EQ-002", stageInput, "plain-java-001");
-        ActionResult committed = adminOntology.actions().commit(staged.getRunId());
+        ActionResult committed;
+        try {
+            TckEquipmentDispatchMaintenanceInput stageInput = new TckEquipmentDispatchMaintenanceInput(
+                    "HIGH", "Plain Java client preventive check", new BigDecimal("5000.00"));
+            ActionResult staged = adminOntology.tckEquipment()
+                    .stageDispatchMaintenance("EQ-002", stageInput, "plain-java-" + runTag);
+            committed = adminOntology.actions().commit(staged.getRunId());
+        } finally {
+            try {
+                adminOntology.tckEquipment().update(
+                        "EQ-002",
+                        TckEquipmentPatch.builder()
+                                .status(TckEquipmentStatus.FAULT)
+                                .notesRich("<p>待换保护镜片</p>")
+                                .build());
+            } catch (RuntimeException ignored) {}
+        }
 
         // #region java-security-cls
         OntologyClient memberOntology = new OntologyClient(LoambaseClient.builder()

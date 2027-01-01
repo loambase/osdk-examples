@@ -65,7 +65,7 @@ export function App() {
   async function handleDispatch(row: TckEquipment): Promise<void> {
     await action.run<TckEquipmentDispatchMaintenanceInput>('tck_equipment', 'dispatch_maintenance', {
       primaryKeyValue: row.equip_id,
-      idempotencyKey: `react-starter-${row.equip_id}`,
+      idempotencyKey: `react-starter-${row.equip_id}-${Date.now()}`,
       input: {
         priority: 'HIGH',
         reason: `Preventive inspection for ${row.equip_name}`,
@@ -78,7 +78,7 @@ export function App() {
     if (selectedIds.length === 0) return;
     await action.run<TckEquipmentBatchMarkStatusInput>('tck_equipment', 'batch_mark_status', {
       primaryKeyValues: selectedIds,
-      idempotencyKey: `react-starter-batch-${selectedIds.join('-')}`,
+      idempotencyKey: `react-starter-batch-${selectedIds.join('-')}-${Date.now()}`,
       input: {
         target_status: 'IDLE',
       },

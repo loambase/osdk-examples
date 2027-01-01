@@ -38,11 +38,26 @@ type WorkerResponse struct {
 }
 
 type WebhookWorker struct {
-	ontology *ontology.OntologyClient
+	readClient   *ontology.OntologyClient
+	actionClient *ontology.OntologyClient
 }
 
-func NewWebhookWorker(client *ontology.OntologyClient) *WebhookWorker {
-	return &WebhookWorker{ontology: client}
+// NewWebhookWorker creates a zero-trust webhook worker:
+//   - readClient uses an OAuth2 Service Principal (client_credentials) for governed reads, time-series & risk scoring
+//   - actionClient uses a user/agent PAT with explicit action.run scope for executing writeback Actions
+//     (falls back to readClient when nil).
+func NewWebhookWorker(readClient, actionClient *ontology.OntologyClient) *WebhookWorker {
+	if actionClient == nil {
+		actionClient = readClient
+	}
+	return &WebhookWorker{
+		readClient:   readClient,
+		actionClient: actionClient,
+	}
+}
+
+func isActionSuccessStatus(status string) bool {
+	return status == "SUCCESS" || status == "SUCCEEDED" || status == "COMMITTED"
 }
 
 func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEvent) (*WorkerResponse, error) {
@@ -50,14 +65,16 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		return nil, fmt.Errorf("eventId and primaryKey are required")
 	}
 
-	// 1. Strongly-typed equipment Ref handle + spindle temperature curve via CLI-generated TckEquipmentRepository
-	eqRef := w.ontology.TckEquipment().Ref(evt.PrimaryKey)
+	// 1. Strongly-typed equipment Ref handle + spindle temperature curve via OAuth2 Service Principal readClient
+	eqRef := w.readClient.TckEquipment().Ref(evt.PrimaryKey)
 	equip, err := eqRef.Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("fetch equipment context %q: %w", evt.PrimaryKey, err)
 	}
 
 	tsRes, err := eqRef.QuerySpindleTempTs(ctx, osdk.TimeSeriesQueryRequest{
+		StartTime: "2026-01-01T00:00:00Z",
+		EndTime:   "2027-01-01T00:00:00Z",
 		MaxPoints: 200,
 	})
 	if err != nil {
@@ -74,7 +91,7 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		}
 	}
 
-	// 2. Object-scoped Function invocation directly on eqRef (no manual primary key plumbing)
+	// 2. Object-scoped Function invocation directly on eqRef (Service Principal read/compute plane)
 	fnRes, err := eqRef.CalcEquipmentRiskScore(ctx, ontology.CalcEquipmentRiskScoreParams{
 		WindowHours: 24,
 	})
@@ -98,9 +115,10 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		RiskLevel:    fnRes.Output.Level,
 	}
 
-	// 3. When risk exceeds threshold, dispatch idempotent maintenance Action directly on eqRef
+	// 3. When risk exceeds threshold, dispatch idempotent maintenance Action via zero-trust actionClient (PAT)
 	if fnRes.Output.RiskScore >= threshold {
-		actRes, err := eqRef.DispatchMaintenanceExecute(
+		actionRef := w.actionClient.TckEquipment().Ref(evt.PrimaryKey)
+		actRes, err := actionRef.DispatchMaintenanceExecute(
 			ctx,
 			ontology.TckEquipmentDispatchMaintenanceInput{
 				Priority:       "HIGH",
@@ -112,10 +130,17 @@ func (w *WebhookWorker) HandleEvent(ctx context.Context, evt AutomationWebhookEv
 		if err != nil {
 			return nil, fmt.Errorf("dispatch maintenance action: %w", err)
 		}
+		// Real backend ActionRunResultVO omits result_json inline; fetch full status via GetRunStatus when needed.
+		detailRes := actRes
+		if len(actRes.ResultJSON) == 0 && actRes.ActionRunID != "" {
+			if statusRes, statusErr := w.actionClient.Raw().Actions().GetRunStatus(ctx, actRes.ActionRunID); statusErr == nil && statusRes != nil {
+				detailRes = statusRes
+			}
+		}
 		dispatchOut, _ := osdk.DecodeActionResult[struct {
 			Dispatched  bool   `json:"dispatched"`
 			WorkOrderID string `json:"workOrderId"`
-		}](actRes)
+		}](detailRes)
 		resp.ActionTaken = true
 		resp.ActionRunID = actRes.ActionRunID
 		resp.ActionStatus = actRes.Status
@@ -153,9 +178,10 @@ func envOrDefault(key, fallback string) string {
 
 func main() {
 	baseURL := envOrDefault("LOAMBASE_BASE_URL", "http://127.0.0.1:18080")
-	tokenURL := envOrDefault("LOAMBASE_TOKEN_URL", baseURL+"/oauth/token")
+	tokenURL := envOrDefault("LOAMBASE_TOKEN_URL", baseURL+"/api/v1/iam/oauth/token")
 	clientID := envOrDefault("LOAMBASE_CLIENT_ID", "edge-webhook-worker")
 	clientSecret := envOrDefault("LOAMBASE_CLIENT_SECRET", "demo-secret")
+	actionToken := os.Getenv("LOAMBASE_TOKEN")
 	workspaceID := envOrDefault("LOAMBASE_WORKSPACE_ID", ontology.DefaultWorkspaceID)
 	tenantID := envOrDefault("LOAMBASE_TENANT_ID", "tenant-1")
 	addr := envOrDefault("LISTEN_ADDR", ":8099")
@@ -170,7 +196,7 @@ func main() {
 		log.Fatalf("init service principal provider: %v", err)
 	}
 
-	client, err := ontology.NewOntologyClient(osdk.Config{
+	readClient, err := ontology.NewOntologyClient(osdk.Config{
 		BaseURL:       baseURL,
 		TokenProvider: sp,
 		WorkspaceID:   workspaceID,
@@ -178,11 +204,25 @@ func main() {
 		Timeout:       30 * time.Second,
 	})
 	if err != nil {
-		log.Fatalf("init loambase ontology client: %v", err)
+		log.Fatalf("init loambase ontology read client: %v", err)
+	}
+
+	actionClient := readClient
+	if actionToken != "" {
+		actionClient, err = ontology.NewOntologyClient(osdk.Config{
+			BaseURL:     baseURL,
+			Token:       actionToken,
+			WorkspaceID: workspaceID,
+			TenantID:    tenantID,
+			Timeout:     30 * time.Second,
+		})
+		if err != nil {
+			log.Fatalf("init loambase ontology action client: %v", err)
+		}
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/webhooks/automation", NewWebhookWorker(client))
+	mux.Handle("/webhooks/automation", NewWebhookWorker(readClient, actionClient))
 	log.Printf("Loambase Go webhook worker listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }

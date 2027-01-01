@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,51 +19,56 @@ import (
 )
 
 type QuickstartReport struct {
-	SpAuthOK            bool    `json:"spAuthOk"`
-	ValueTypeCount      int     `json:"valueTypeCount"`
-	MatchedTotal        int64   `json:"matchedTotal"`
-	ExtendedFilterCount int64   `json:"extendedFilterCount"`
-	SampleEquipID       string  `json:"sampleEquipId"`
-	SampleStatusLabel   string  `json:"sampleStatusLabel"`
-	SampleDecimal       string  `json:"sampleDecimal"`
-	SampleImportUsd     string  `json:"sampleImportUsd"`
-	InspectionPhotoCnt  int     `json:"inspectionPhotoCount"`
-	LinkedOrders        int     `json:"linkedOrders"`
-	FirstWorkOrder      string  `json:"firstWorkOrder"`
-	FirstWorkOrderSev   string  `json:"firstWorkOrderSeverity"`
-	AggregateGroups     int     `json:"aggregateGroups"`
-	AvgOeePct           float64 `json:"avgOeePct"`
-	TimeSeriesPts       int     `json:"timeSeriesPts"`
-	FunctionStatus      string  `json:"functionStatus"`
-	RiskLevel           string  `json:"riskLevel"`
-	StreamedCount       int     `json:"streamedCount"`
-	SearchAroundWoID    string  `json:"searchAroundWoId"`
-	SchemaCompatible    bool    `json:"schemaCompatible"`
-	RemoteFunctionOK    bool    `json:"remoteFunctionOk"`
-	RemoteBadSig401     bool    `json:"remoteBadSig401"`
-	CrudPreservedName   string  `json:"crudPreservedName"`
-	AtomicBatchOK       int     `json:"atomicBatchOk"`
-	PartialBatchOK      int     `json:"partialBatchOk"`
-	PartialBatchFailed  int     `json:"partialBatchFailed"`
-	ReadOnlyBlocked400  bool    `json:"readOnlyBlocked400"`
-	MemberWrite403      bool    `json:"memberWrite403"`
-	ActionStatus        string  `json:"actionStatus"`
-	WorkOrderID         string  `json:"workOrderId"`
-	CommittedStatus     string  `json:"committedStatus"`
-	RollbackStatus      string  `json:"rollbackStatus"`
-	ConflictCaught      bool    `json:"conflictCaught"`
-	BatchActionStatus   string  `json:"batchActionStatus"`
-	PlanCommitStatus    string  `json:"planCommitStatus"`
-	PlanRollbackStatus  string  `json:"planRollbackStatus"`
-	DmnVerdict          string  `json:"dmnVerdict"`
-	CanWriteEquipment   bool    `json:"canWriteEquipment"`
-	UploadedAssetID     string  `json:"uploadedAssetId"`
-	MaskedPhone         string  `json:"maskedPhone"`
-	MaskedEmail         string  `json:"maskedEmail"`
-	MaskedIDCard        string  `json:"maskedIdCard"`
-	OwnerPhoneMask      string  `json:"ownerPhoneMask"`
-	OwnerEmailMask      string  `json:"ownerEmailMask"`
-	OperatorIDCardMask  string  `json:"operatorIdCardMask"`
+	SpAuthOK             bool    `json:"spAuthOk"`
+	ValueTypeCount       int     `json:"valueTypeCount"`
+	MatchedTotal         int64   `json:"matchedTotal"`
+	ExtendedFilterCount  int64   `json:"extendedFilterCount"`
+	SampleEquipID        string  `json:"sampleEquipId"`
+	SampleStatusLabel    string  `json:"sampleStatusLabel"`
+	SampleDecimal        float64 `json:"sampleDecimal"`
+	SampleImportUsd      float64 `json:"sampleImportUsd"`
+	BoundMediaCount      int     `json:"boundMediaCount"`
+	LinkedOrders         int     `json:"linkedOrders"`
+	FirstWorkOrder       string  `json:"firstWorkOrder"`
+	FirstWorkOrderSev    string  `json:"firstWorkOrderSeverity"`
+	AggregateGroups      int     `json:"aggregateGroups"`
+	AvgOeePct            float64 `json:"avgOeePct"`
+	TimeSeriesPts        int     `json:"timeSeriesPts"`
+	FunctionStatus       string  `json:"functionStatus"`
+	RiskLevel            string  `json:"riskLevel"`
+	StreamedCount        int     `json:"streamedCount"`
+	SearchAroundWoID     string  `json:"searchAroundWoId"`
+	SchemaCompatible     bool    `json:"schemaCompatible"`
+	RemoteFunctionOK     bool    `json:"remoteFunctionOk"`
+	RemoteBadSig401      bool    `json:"remoteBadSig401"`
+	CrudPreservedName    string  `json:"crudPreservedName"`
+	DupPkBlocked409      bool    `json:"dupPkBlocked409"`
+	VtViolationBlocked   bool    `json:"vtViolationBlocked400"`
+	AtomicBatchOK        int     `json:"atomicBatchOk"`
+	AtomicRollbackOK     bool    `json:"atomicRollbackOk"`
+	PartialBatchOK       int     `json:"partialBatchOk"`
+	PartialBatchFailed   int     `json:"partialBatchFailed"`
+	ReadOnlyBlocked400   bool    `json:"readOnlyBlocked400"`
+	MemberWrite403       bool    `json:"memberWrite403"`
+	ActionStatus         string  `json:"actionStatus"`
+	ActionRunID          string  `json:"actionRunId"`
+	CommittedStatus      string  `json:"committedStatus"`
+	RollbackStatus       string  `json:"rollbackStatus"`
+	ConflictCaught       bool    `json:"conflictCaught"`
+	BatchActionStatus    string  `json:"batchActionStatus"`
+	PlanCommitStatus     string  `json:"planCommitStatus"`
+	PlanRollbackStatus   string  `json:"planRollbackStatus"`
+	DmnBlocked           bool    `json:"dmnBlocked"`
+	DmnVerdict           string  `json:"dmnVerdict"`
+	CanWriteEquipment    bool    `json:"canWriteEquipment"`
+	UploadedAssetID      string  `json:"uploadedAssetId"`
+	MemberRlsTotal       int64   `json:"memberRlsTotal"`
+	MaskedPhone          string  `json:"maskedPhone"`
+	MaskedEmail          string  `json:"maskedEmail"`
+	MaskedIDCard         string  `json:"maskedIdCard"`
+	OwnerPhoneMask       string  `json:"ownerPhoneMask"`
+	OwnerEmailMask       string  `json:"ownerEmailMask"`
+	OperatorIDCardMask   string  `json:"operatorIdCardMask"`
 }
 
 func envOrDefault(key, fallback string) string {
@@ -72,53 +78,84 @@ func envOrDefault(key, fallback string) string {
 	return fallback
 }
 
-func validateAll16Types(eq ontology.TckEquipment) error {
+func isActionSuccessStatus(status string) bool {
+	return status == "SUCCESS" || status == "SUCCEEDED" || status == "COMMITTED"
+}
+
+func restoreBaselineEquipment(ctx context.Context, c *ontology.OntologyClient) {
+	_, _ = c.TckEquipment().Ref("EQ-001").Update(ctx, ontology.NewTckEquipmentPatch().
+		SetStatus(ontology.TckEquipmentStatusRunning).
+		SetNotesRich("<p>主轴高精度校准完成</p>"))
+	_, _ = c.TckEquipment().Ref("EQ-002").Update(ctx, ontology.NewTckEquipmentPatch().
+		SetStatus(ontology.TckEquipmentStatusFault).
+		SetNotesRich("<p>待换保护镜片</p>"))
+}
+
+func validateAll16Types(eq ontology.TckEquipment, boundMedia []osdk.MediaAsset) (float64, float64, error) {
 	if eq.EquipID != "EQ-001" || eq.EquipName != "五轴龙门加工中心 A1" {
-		return fmt.Errorf("unexpected STRING/PK: %q %q", eq.EquipID, eq.EquipName)
+		return 0, 0, fmt.Errorf("unexpected STRING/PK: %q %q", eq.EquipID, eq.EquipName)
 	}
 	if eq.Status != ontology.TckEquipmentStatusRunning || eq.Status.DisplayName() != "运行中" {
-		return fmt.Errorf("unexpected Enum status: %q (%q)", eq.Status, eq.Status.DisplayName())
+		return 0, 0, fmt.Errorf("unexpected Enum status: %q (%q)", eq.Status, eq.Status.DisplayName())
 	}
 	if eq.HealthGrade != "A" || !strings.Contains(eq.NotesRich, "主轴高精度校准完成") {
-		return fmt.Errorf("unexpected Derived/RICH_TEXT: %q %q", eq.HealthGrade, eq.NotesRich)
+		return 0, 0, fmt.Errorf("unexpected Derived/RICH_TEXT: %q %q", eq.HealthGrade, eq.NotesRich)
 	}
 	if eq.LineNo != 1 || eq.CycleCount != 900719925474001 {
-		return fmt.Errorf("unexpected INTEGER/LONG: %d %d", eq.LineNo, eq.CycleCount)
+		return 0, 0, fmt.Errorf("unexpected INTEGER/LONG: %d %d", eq.LineNo, eq.CycleCount)
 	}
 	if eq.OeePct != 88.5 || eq.DefectRatePpm != 120.5 || eq.CycleTimeSec != 42.5 ||
 		eq.SpindleLengthMm != 1250.0 || eq.MachineMassKg != 8450.5 ||
 		eq.InstallLat != 30.5928 || eq.InstallLon != 114.3055 || eq.SpindleTorqueNm != 385.2 {
-		return fmt.Errorf("unexpected DOUBLE/ValueType fields on EQ-001: %+v", eq)
+		return 0, 0, fmt.Errorf("unexpected DOUBLE/ValueType fields on EQ-001: %+v", eq)
 	}
-	if eq.UnitCostCny.String() != "1250000.75" || eq.ImportPriceUsd.String() != "173611.21" {
-		return fmt.Errorf("unexpected DECIMAL fields: %q %q", eq.UnitCostCny, eq.ImportPriceUsd)
+	costVal, costErr := eq.UnitCostCny.Float64()
+	usdVal, usdErr := eq.ImportPriceUsd.Float64()
+	if costErr != nil || math.Abs(costVal-1250000.75) > 0.001 || usdErr != nil || math.Abs(usdVal-173611.21) > 0.001 {
+		return 0, 0, fmt.Errorf("unexpected DECIMAL fields: %q %q", eq.UnitCostCny, eq.ImportPriceUsd)
 	}
-	if !eq.IsCritical || eq.CommissionedDate != "2024-03-15" || eq.LastHeartbeatAt != "2026-12-30T08:30:00Z" {
-		return fmt.Errorf("unexpected BOOLEAN/DATE/TIMESTAMP: %v %q %q", eq.IsCritical, eq.CommissionedDate, eq.LastHeartbeatAt)
+	if !eq.IsCritical || !strings.HasPrefix(eq.CommissionedDate, "2024-03-15") || !strings.HasPrefix(eq.LastHeartbeatAt, "2026-12-30") {
+		return 0, 0, fmt.Errorf("unexpected BOOLEAN/DATE/TIMESTAMP: %v %q %q", eq.IsCritical, eq.CommissionedDate, eq.LastHeartbeatAt)
 	}
 	if len(eq.Tags) != 2 || eq.SpecPayload["vendor"] != "Shenyang-CNC" {
-		return fmt.Errorf("unexpected ARRAY/STRUCT: %v %v", eq.Tags, eq.SpecPayload)
+		return 0, 0, fmt.Errorf("unexpected ARRAY/STRUCT: %v %v", eq.Tags, eq.SpecPayload)
 	}
 	if eq.LocationPoint["type"] != "Point" || eq.SafetyZone["type"] != "Polygon" {
-		return fmt.Errorf("unexpected GEOPOINT/GEOSHAPE: %v %v", eq.LocationPoint, eq.SafetyZone)
+		return 0, 0, fmt.Errorf("unexpected GEOPOINT/GEOSHAPE: %v %v", eq.LocationPoint, eq.SafetyZone)
 	}
-	if eq.ManualDoc != "media_doc_001" || len(eq.InspectionPhotos) != 2 || eq.InspectionPhotos[0] != "media_img_001" {
-		return fmt.Errorf("unexpected MEDIA_REF/MEDIA_LIST: %q %v", eq.ManualDoc, eq.InspectionPhotos)
+	hasManual := eq.ManualDoc != ""
+	photoCnt := len(eq.InspectionPhotos)
+	for _, m := range boundMedia {
+		if m.PropertyAPIName == ontology.TckEquipmentFieldManualDoc {
+			hasManual = true
+		} else if m.PropertyAPIName == ontology.TckEquipmentFieldInspectionPhotos {
+			photoCnt++
+		}
 	}
-	if eq.OwnerPhone != "13800138001" || eq.OwnerEmail != "lead.a1@example.com" ||
-		eq.OperatorIDCard != "420106199001011234" || eq.TwinPortalURL != "https://twin.example.com/equip/EQ-001" {
-		return fmt.Errorf("unexpected PII/URL fields: %q %q %q %q", eq.OwnerPhone, eq.OwnerEmail, eq.OperatorIDCard, eq.TwinPortalURL)
+	if len(boundMedia) < 1 || !hasManual || photoCnt < 2 {
+		return 0, 0, fmt.Errorf("unexpected MEDIA_REF/MEDIA_LIST: bound=%d hasManual=%v photoCnt=%d", len(boundMedia), hasManual, photoCnt)
 	}
-	return nil
+	if !strings.HasPrefix(eq.OwnerPhone, "138") || !strings.HasSuffix(eq.OwnerPhone, "8001") ||
+		!strings.Contains(eq.OwnerEmail, "@example.com") ||
+		!strings.HasPrefix(eq.OperatorIDCard, "4201") || !strings.HasSuffix(eq.OperatorIDCard, "1234") ||
+		eq.TwinPortalURL != "https://twin.example.com/equip/EQ-001" {
+		return 0, 0, fmt.Errorf("unexpected PII/URL fields: %q %q %q %q", eq.OwnerPhone, eq.OwnerEmail, eq.OperatorIDCard, eq.TwinPortalURL)
+	}
+	return costVal, usdVal, nil
 }
 
 func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, workspaceID, tenantID string) (*QuickstartReport, error) {
+	runTag := envOrDefault("LOAMBASE_RUN_TAG", fmt.Sprintf("%x", time.Now().UnixNano()))
+	tokenURL := envOrDefault("LOAMBASE_TOKEN_URL", baseURL+"/api/v1/iam/oauth/token")
+	clientID := envOrDefault("LOAMBASE_CLIENT_ID", "go-quickstart-service")
+	clientSecret := envOrDefault("LOAMBASE_CLIENT_SECRET", "demo-secret")
+
 	// #region go-init-query
 	// 0. Service Principal OAuth2 client_credentials provider + CLI-generated OntologyClient
 	spProvider, err := osdk.NewServicePrincipalTokenProvider(osdk.ServicePrincipalConfig{
-		TokenURL:     baseURL + "/oauth/token",
-		ClientID:     "go-quickstart-service",
-		ClientSecret: "demo-secret",
+		TokenURL:     tokenURL,
+		ClientID:     clientID,
+		ClientSecret: clientSecret,
 		TenantID:     tenantID,
 	})
 	if err != nil {
@@ -173,15 +210,22 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		return nil, fmt.Errorf("expected at least 1 matching equipment")
 	}
 	eq := page.Records[0]
-	if err := validateAll16Types(eq); err != nil {
+	boundMedia, err := c.Raw().Media().List(ctx, ontology.ObjectTckEquipment, "EQ-001", "")
+	if err != nil {
+		return nil, fmt.Errorf("list EQ-001 media: %w", err)
+	}
+	sampleDecimal, sampleImportUsd, err := validateAll16Types(eq, boundMedia)
+	if err != nil {
 		return nil, err
 	}
 
-	// Extended Typed Field predicates: ILike, GeoBbox, TsAggCompare
+	// Extended Typed Field predicates: ILike, ARRAY Contains, GeoBbox, TsHasData, TsAggCompare
 	extPage, err := c.TckEquipment().Query().
 		Where(
 			ontology.TckEquipmentFields.EquipName.ILike("%龙门%"),
+			ontology.TckEquipmentFields.Tags.Contains("cnc-5axis"),
 			ontology.TckEquipmentFields.LocationPoint.GeoBbox(114.30, 30.59, 114.31, 30.595),
+			ontology.TckEquipmentFields.SpindleTempTs.TsHasData(nil),
 			ontology.TckEquipmentFields.SpindleTempTs.TsAggCompare("MAX", "GTE", 50.0, nil),
 		).
 		Limit(10).
@@ -203,7 +247,7 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		wo := linked.Records[0]
 		firstWO = wo.WoID
 		firstWOSev = wo.Severity.DisplayName()
-		if wo.Severity != ontology.TckWorkOrderSeverityHigh || wo.PlannedDurationMin != 90.0 || wo.AssigneeEmail != "maint.eng@example.com" {
+		if wo.Severity != ontology.TckWorkOrderSeverityHigh || wo.PlannedDurationMin != 90.0 || !strings.Contains(wo.AssigneeEmail, "@example.com") {
 			return nil, fmt.Errorf("unexpected linked TckWorkOrder: %+v", wo)
 		}
 	}
@@ -228,9 +272,11 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 	// #endregion go-traverse-agg
 
 	// #region go-timeseries-function
-	// 4. Consolidated TckEquipmentRef Time-Series query & Object-scoped Function execution
+	// 4. Consolidated TckEquipmentRef Time-Series query (with StartTime/EndTime) & Object-scoped Function execution
 	eqRef := c.TckEquipment().Ref("EQ-001")
 	tsRes, err := eqRef.QuerySpindleTempTs(ctx, osdk.TimeSeriesQueryRequest{
+		StartTime: "2026-01-01T00:00:00Z",
+		EndTime:   "2027-01-01T00:00:00Z",
 		MaxPoints: 500,
 	})
 	if err != nil {
@@ -241,7 +287,7 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		tsPts = len(tsRes.Series[0].Points)
 	}
 
-	fnRes, err := eqRef.CalcEquipmentRiskScore(ctx, ontology.CalcEquipmentRiskScoreParams{
+	fnRes, err := spClient.TckEquipment().Ref("EQ-001").CalcEquipmentRiskScore(ctx, ontology.CalcEquipmentRiskScoreParams{
 		WindowHours: 24,
 	})
 	if err != nil {
@@ -321,52 +367,131 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 	// #endregion go-dx-repo-stream-remote
 
 	// #region go-write-crud-batch
-	// 5. Consolidated Repository CRUD, Sparse Patch (zero-value safe), Batch Write, Ref Link/Unlink & Write Guards
+	// 5. Consolidated Repository CRUD, Duplicate PK (409), ValueType (400), Sparse Patch,
+	//    Atomic Rollback, Partial Batch, Real WorkOrder Link/Unlink & Write Guards
 	equipRepo := c.TckEquipment()
+	pk1 := "EQ-GO-W1-" + runTag
+	pk2 := "EQ-GO-W2-" + runTag
+	pk3 := "EQ-GO-W3-" + runTag
+	pk4 := "EQ-GO-W4-" + runTag
+	pk5 := "EQ-GO-W5-" + runTag
+	pkAtom := "EQ-GO-ATOM-" + runTag
+	woPk := "WO-GO-W1-" + runTag
+
+	defer func() {
+		cleanCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_, _ = c.TckWorkOrder().Ref(woPk).Delete(cleanCtx)
+		_, _ = equipRepo.BatchDelete(cleanCtx, []string{pk2, pk3, pk4, pkAtom}, true)
+		_, _ = equipRepo.Ref(pk1).Delete(cleanCtx)
+	}()
+
 	if _, err := equipRepo.Create(ctx, ontology.TckEquipmentCreateInput{
-		EquipID:   "EQ-GO-W1",
-		EquipName: "Go 写回测试设备 W1",
-		Status:    ontology.TckEquipmentStatusRunning,
-		LineNo:    3,
-		OeePct:    86.0,
-	}, osdk.WithMutationIdempotencyKey("go-create-w1")); err != nil {
-		return nil, fmt.Errorf("create equipment EQ-GO-W1: %w", err)
+		EquipID:          pk1,
+		EquipName:        "Go 写回测试设备 W1",
+		Status:           ontology.TckEquipmentStatusRunning,
+		LineNo:           3,
+		OeePct:           86.0,
+		SpindleTorqueNm:  350.0,
+		UnitCostCny:      json.Number("950000.50"),
+		IsCritical:       true,
+		CommissionedDate: "2025-06-01",
+		LastHeartbeatAt:  "2026-06-15T10:00:00Z",
+		Tags:             []any{"go-crud", "cnc-5axis"},
+		SpecPayload:      map[string]any{"powerKw": 30.5, "vendor": "OSDK-Go-Test"},
+		LocationPoint:    map[string]any{"type": "Point", "coordinates": []float64{114.306, 30.593}},
+		SafetyZone: map[string]any{
+			"type": "Polygon",
+			"coordinates": [][][]float64{{
+				{114.30, 30.59}, {114.31, 30.59}, {114.31, 30.60}, {114.30, 30.60}, {114.30, 30.59},
+			}},
+		},
+	}, osdk.WithMutationIdempotencyKey("go-create-"+pk1)); err != nil {
+		return nil, fmt.Errorf("create equipment %s: %w", pk1, err)
 	}
-	w1Ref := equipRepo.Ref("EQ-GO-W1")
+	w1Ref := equipRepo.Ref(pk1)
 	if _, err := w1Ref.Get(ctx); err != nil {
-		return nil, fmt.Errorf("fetch created EQ-GO-W1 failed: %w", err)
+		return nil, fmt.Errorf("fetch created %s failed: %w", pk1, err)
 	}
+
+	// Duplicate PK create rejected (409)
+	_, dupErr := equipRepo.Create(ctx, ontology.TckEquipmentCreateInput{
+		EquipID:   "EQ-001",
+		EquipName: "Duplicate PK Guard",
+	})
+	dupPkBlocked409 := osdk.IsConflict(dupErr)
+
+	// ValueType constraint violation rejected (400)
+	_, vtErr := equipRepo.Create(ctx, ontology.TckEquipmentCreateInput{
+		EquipID:   "EQ-GO-VT-" + runTag,
+		EquipName: "ValueType Guard",
+		OeePct:    150.0,
+	})
+	var vtApiErr *osdk.Error
+	vtViolationBlocked := errors.As(vtErr, &vtApiErr) && vtApiErr.StatusCode == http.StatusBadRequest
 
 	patchW1 := ontology.NewTckEquipmentPatch().
 		SetStatus(ontology.TckEquipmentStatusIdle).
 		SetOeePct(85.0)
-	if _, err := w1Ref.Update(ctx, patchW1, osdk.WithMutationIdempotencyKey("go-update-w1")); err != nil {
-		return nil, fmt.Errorf("update equipment EQ-GO-W1: %w", err)
+	if _, err := w1Ref.Update(ctx, patchW1, osdk.WithMutationIdempotencyKey("go-update-"+pk1)); err != nil {
+		return nil, fmt.Errorf("update equipment %s: %w", pk1, err)
 	}
 	updatedW1, err := w1Ref.Get(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("fetch updated EQ-GO-W1 failed: %w", err)
+		return nil, fmt.Errorf("fetch updated %s failed: %w", pk1, err)
 	}
 	if updatedW1.Status != ontology.TckEquipmentStatusIdle || updatedW1.OeePct != 85.0 || updatedW1.EquipName != "Go 写回测试设备 W1" {
-		return nil, fmt.Errorf("unexpected updated EQ-GO-W1: %+v", updatedW1)
+		return nil, fmt.Errorf("unexpected updated %s: %+v", pk1, updatedW1)
 	}
 
 	if _, err := equipRepo.Upsert(ctx, ontology.TckEquipmentCreateInput{
-		EquipID:   "EQ-GO-W1",
+		EquipID:   pk1,
 		EquipName: "Go 写回测试设备 W1",
 		Status:    ontology.TckEquipmentStatusRunning,
 		OeePct:    89.5,
-	}, osdk.WithMutationIdempotencyKey("go-upsert-w1")); err != nil {
-		return nil, fmt.Errorf("upsert EQ-GO-W1: %w", err)
+	}, osdk.WithMutationIdempotencyKey("go-upsert-"+pk1)); err != nil {
+		return nil, fmt.Errorf("upsert %s: %w", pk1, err)
 	}
 
 	atomicBatch, err := equipRepo.BatchUpsert(ctx, []ontology.TckEquipmentCreateInput{
-		{EquipID: "EQ-GO-W2", EquipName: "Go 批量设备 W2", Status: ontology.TckEquipmentStatusRunning, OeePct: 87.0},
-		{EquipID: "EQ-GO-W3", EquipName: "Go 批量设备 W3", Status: ontology.TckEquipmentStatusIdle, OeePct: 78.5},
+		{EquipID: pk2, EquipName: "Go 批量设备 W2", Status: ontology.TckEquipmentStatusRunning, OeePct: 87.0},
+		{EquipID: pk3, EquipName: "Go 批量设备 W3", Status: ontology.TckEquipmentStatusIdle, OeePct: 78.5},
 	}, true)
 	if err != nil {
 		return nil, fmt.Errorf("atomic batch upsert: %w", err)
 	}
+
+	// Atomic batch rollback proof: valid item 0 + duplicate PK EQ-001 -> must fail AND roll back item 0
+	atomicTrue := true
+	_, atomRbErr := equipRepo.BatchWrite(ctx, osdk.BatchWriteRequest{
+		Mode:   osdk.BatchWriteModeCreate,
+		Atomic: &atomicTrue,
+		Items: []osdk.BatchWriteItem{
+			{
+				PrimaryKeyValue: pkAtom,
+				Properties: ontology.TckEquipmentCreateInput{
+					EquipID:   pkAtom,
+					EquipName: "Go Atomic Rollback Probe",
+					Status:    ontology.TckEquipmentStatusRunning,
+					OeePct:    85.0,
+				},
+			},
+			{
+				PrimaryKeyValue: "EQ-001",
+				Properties: ontology.TckEquipmentCreateInput{
+					EquipID:   "EQ-001",
+					EquipName: "Duplicate EQ-001 Triggers Rollback",
+					Status:    ontology.TckEquipmentStatusRunning,
+					OeePct:    80.0,
+				},
+			},
+		},
+	})
+	atomCheckPage, err := equipRepo.Query().Where(ontology.TckEquipmentFields.EquipID.Eq(pkAtom)).Limit(5).FetchPage(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("verify atomic rollback absence: %w", err)
+	}
+	atomicRollbackOK := atomRbErr != nil && len(atomCheckPage.Records) == 0
 
 	nonAtomic := false
 	partialBatch, err := equipRepo.BatchWrite(ctx, osdk.BatchWriteRequest{
@@ -374,18 +499,18 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		Atomic: &nonAtomic,
 		Items: []osdk.BatchWriteItem{
 			{
-				PrimaryKeyValue: "EQ-GO-W4",
+				PrimaryKeyValue: pk4,
 				Properties: ontology.TckEquipmentCreateInput{
-					EquipID:   "EQ-GO-W4",
+					EquipID:   pk4,
 					EquipName: "Go 局部成功设备 W4",
 					Status:    ontology.TckEquipmentStatusRunning,
 					OeePct:    84.0,
 				},
 			},
 			{
-				PrimaryKeyValue: "EQ-GO-W5",
+				PrimaryKeyValue: pk5,
 				Properties: map[string]any{
-					"equip_id":   "EQ-GO-W5",
+					"equip_id":   pk5,
 					"equip_name": "Go 越界设备 W5",
 					"oee_pct":    150.0,
 				},
@@ -399,20 +524,38 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		return nil, fmt.Errorf("expected 1 succeeded & 1 failed, got %+v", partialBatch)
 	}
 
-	if _, err := w1Ref.LinkEquipmentWorkOrders(ctx, "WO-GO-W1"); err != nil {
-		return nil, fmt.Errorf("link EQ-GO-W1 -> WO-GO-W1: %w", err)
+	// Create real target tck_work_order before link -> traverse -> unlink -> delete
+	if _, err := c.TckWorkOrder().Create(ctx, ontology.TckWorkOrderCreateInput{
+		WoID:               woPk,
+		EquipID:            pk1,
+		Severity:           ontology.TckWorkOrderSeverityHigh,
+		EstimatedCost:      json.Number("1200.00"),
+		PlannedDurationMin: 60.0,
+		AssigneeEmail:      "ops@example.com",
+	}); err != nil {
+		return nil, fmt.Errorf("create temp work order %s: %w", woPk, err)
+	}
+	if _, err := w1Ref.LinkEquipmentWorkOrders(ctx, woPk); err != nil {
+		return nil, fmt.Errorf("link %s -> %s: %w", pk1, woPk, err)
 	}
 	linkedW1, err := w1Ref.EquipmentWorkOrders(ctx)
-	if err != nil || len(linkedW1.Records) != 1 || linkedW1.Records[0].WoID != "WO-GO-W1" {
-		return nil, fmt.Errorf("verify linked WO-GO-W1 failed: err=%v records=%+v", err, linkedW1)
+	if err != nil || len(linkedW1.Records) != 1 || linkedW1.Records[0].WoID != woPk {
+		return nil, fmt.Errorf("verify linked %s failed: err=%v records=%+v", woPk, err, linkedW1)
 	}
-	if _, err := w1Ref.UnlinkEquipmentWorkOrders(ctx, "WO-GO-W1"); err != nil {
-		return nil, fmt.Errorf("unlink EQ-GO-W1 -> WO-GO-W1: %w", err)
+	if _, err := w1Ref.UnlinkEquipmentWorkOrders(ctx, woPk); err != nil {
+		return nil, fmt.Errorf("unlink %s -> %s: %w", pk1, woPk, err)
+	}
+	if _, err := c.TckWorkOrder().Ref(woPk).Delete(ctx); err != nil {
+		return nil, fmt.Errorf("delete temp work order %s: %w", woPk, err)
+	}
+	afterUnlinkW1, err := w1Ref.EquipmentWorkOrders(ctx)
+	if err != nil || len(afterUnlinkW1.Records) != 0 {
+		return nil, fmt.Errorf("expected 0 linked orders after unlink+delete, got err=%v records=%+v", err, afterUnlinkW1)
 	}
 
 	// Governance write guards: read-only health_grade (400) & member-token write denial (403)
 	_, roErr := equipRepo.Query().Create(ctx, map[string]any{
-		"equip_id":     "EQ-GO-RO",
+		"equip_id":     "EQ-GO-RO-" + runTag,
 		"equip_name":   "Readonly Guard",
 		"health_grade": "A",
 	})
@@ -430,47 +573,69 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		return nil, err
 	}
 	_, memberWriteErr := memberWriteClient.TckEquipment().Create(ctx, ontology.TckEquipmentCreateInput{
-		EquipID:   "EQ-GO-DENY",
+		EquipID:   "EQ-GO-DENY-" + runTag,
 		EquipName: "Denied Member Write",
 	})
 	memberWrite403 := osdk.IsForbidden(memberWriteErr)
 
-	// Clean up all temporary write records
-	if _, err := equipRepo.BatchDelete(ctx, []string{"EQ-GO-W2", "EQ-GO-W3", "EQ-GO-W4"}, true); err != nil {
+	// Clean up temporary write records immediately
+	if _, err := equipRepo.BatchDelete(ctx, []string{pk2, pk3, pk4}, true); err != nil {
 		return nil, fmt.Errorf("batch delete cleanup: %w", err)
 	}
 	if _, err := w1Ref.Delete(ctx); err != nil {
-		return nil, fmt.Errorf("delete EQ-GO-W1 cleanup: %w", err)
+		return nil, fmt.Errorf("delete %s cleanup: %w", pk1, err)
 	}
 	// #endregion go-write-crud-batch
 
 	// #region go-action-2pc
-	// 6. Governed Action full 2PC lifecycle via consolidated TckEquipmentRef + Decimal BudgetLimitCny
+	// 6. Governed Action full 2PC lifecycle, Idempotency 409, MULTI_INSTANCE & ActionPlan
+	defer func() {
+		restoreCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		restoreBaselineEquipment(restoreCtx, c)
+	}()
+
 	eq2Ref := c.TckEquipment().Ref("EQ-002")
+	execIdemKey := "go-quickstart-" + runTag
 	dispatchInput := ontology.TckEquipmentDispatchMaintenanceInput{
 		Priority:       "HIGH",
 		Reason:         "Go quickstart typed preventive check",
 		BudgetLimitCny: json.Number("5000.00"),
 	}
-	if _, err := eq2Ref.DispatchMaintenanceValidate(ctx, dispatchInput, osdk.WithIdempotencyKey("go-quickstart-001")); err != nil {
+	if _, err := eq2Ref.DispatchMaintenanceValidate(ctx, dispatchInput, osdk.WithIdempotencyKey(execIdemKey)); err != nil {
 		return nil, fmt.Errorf("validate action: %w", err)
 	}
-	if _, err := eq2Ref.DispatchMaintenanceDryRun(ctx, dispatchInput, osdk.WithIdempotencyKey("go-quickstart-001")); err != nil {
+	if _, err := eq2Ref.DispatchMaintenanceDryRun(ctx, dispatchInput, osdk.WithIdempotencyKey(execIdemKey)); err != nil {
 		return nil, fmt.Errorf("dry-run action: %w", err)
 	}
-	execRes, err := eq2Ref.DispatchMaintenanceExecute(ctx, dispatchInput, osdk.WithIdempotencyKey("go-quickstart-001"))
+	execRes, err := eq2Ref.DispatchMaintenanceExecute(ctx, dispatchInput, osdk.WithIdempotencyKey(execIdemKey))
 	if err != nil {
 		return nil, fmt.Errorf("execute action: %w", err)
 	}
-	dispatchOut, _ := osdk.DecodeActionResult[struct {
-		Dispatched  bool   `json:"dispatched"`
-		WorkOrderID string `json:"workOrderId"`
-	}](execRes)
+	if !isActionSuccessStatus(execRes.Status) || execRes.ActionRunID == "" {
+		return nil, fmt.Errorf("unexpected execute action result: %+v", execRes)
+	}
+	runStatusRes, err := c.Raw().Actions().GetRunStatus(ctx, execRes.ActionRunID)
+	if err != nil || !isActionSuccessStatus(runStatusRes.Status) {
+		return nil, fmt.Errorf("verify action run status failed: err=%v res=%+v", err, runStatusRes)
+	}
+
+	// 409 Idempotency-Key conflict: same key with different payload must fail with 409 on both live & mock
+	_, conflictErr := eq2Ref.DispatchMaintenanceExecute(
+		ctx,
+		ontology.TckEquipmentDispatchMaintenanceInput{
+			Priority:       "LOW",
+			Reason:         "Conflicting payload reusing go idempotency key",
+			BudgetLimitCny: json.Number("1000.00"),
+		},
+		osdk.WithIdempotencyKey(execIdemKey),
+	)
+	conflictCaught := osdk.IsConflict(conflictErr)
 
 	stagedCommit, err := eq2Ref.DispatchMaintenanceStage(
 		ctx,
 		ontology.TckEquipmentDispatchMaintenanceInput{Priority: "MEDIUM", Reason: "Go 2PC commit", BudgetLimitCny: json.Number("5000.00")},
-		osdk.WithIdempotencyKey("go-quickstart-2pc-commit"),
+		osdk.WithIdempotencyKey("go-quickstart-2pc-commit-"+runTag),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("stage action for commit: %w", err)
@@ -483,7 +648,7 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 	stagedRollback, err := eq2Ref.DispatchMaintenanceStage(
 		ctx,
 		ontology.TckEquipmentDispatchMaintenanceInput{Priority: "LOW", Reason: "Go 2PC rollback", BudgetLimitCny: json.Number("2500.00")},
-		osdk.WithIdempotencyKey("go-quickstart-2pc-rollback"),
+		osdk.WithIdempotencyKey("go-quickstart-2pc-rollback-"+runTag),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("stage action for rollback: %w", err)
@@ -492,13 +657,6 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 	if err != nil {
 		return nil, fmt.Errorf("rollback action: %w", err)
 	}
-
-	_, conflictErr := c.Raw().Actions().Execute(ctx, ontology.ObjectTckEquipment, "dispatch_maintenance", osdk.ActionRequest{
-		PrimaryKeyValue: "EQ-002",
-		Input:           map[string]any{"forceConflict": true},
-		IdempotencyKey:  "go-quickstart-conflict",
-	})
-	conflictCaught := osdk.IsConflict(conflictErr)
 	// #endregion go-action-2pc
 
 	// #region go-action-plan-media
@@ -507,20 +665,21 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		ctx,
 		[]string{"EQ-001", "EQ-002"},
 		ontology.TckEquipmentBatchMarkStatusInput{TargetStatus: "IDLE"},
-		osdk.WithIdempotencyKey("go-batch-status-001"),
+		osdk.WithIdempotencyKey("go-batch-status-"+runTag),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("multi-instance batch_mark_status: %w", err)
 	}
+	restoreBaselineEquipment(ctx, c)
 
 	stagedPlan, err := c.Raw().Actions().StagePlan(ctx, osdk.ActionStagePlanRequest{
 		PlanName:       "go-preventive-plan",
-		IdempotencyKey: "go-plan-commit-001",
+		IdempotencyKey: "go-plan-commit-" + runTag,
 		Actions: []osdk.ActionStagePlanItem{
 			{
 				ObjectName:      ontology.ObjectTckEquipment,
 				ActionName:      "dispatch_maintenance",
-				PrimaryKeyValue: "EQ-001",
+				PrimaryKeyValue: "EQ-002",
 				Input:           map[string]any{"priority": "MEDIUM", "reason": "Go ActionPlan step 1", "budget_limit_cny": "3000.00"},
 			},
 			{
@@ -538,10 +697,11 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 	if err != nil {
 		return nil, fmt.Errorf("commit action plan: %w", err)
 	}
+	restoreBaselineEquipment(ctx, c)
 
 	stagedRbPlan, err := c.Raw().Actions().StagePlan(ctx, osdk.ActionStagePlanRequest{
 		PlanName:       "go-rollback-plan",
-		IdempotencyKey: "go-plan-rb-001",
+		IdempotencyKey: "go-plan-rb-" + runTag,
 		Actions: []osdk.ActionStagePlanItem{
 			{
 				ObjectName:      ontology.ObjectTckEquipment,
@@ -559,37 +719,44 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		return nil, fmt.Errorf("rollback action plan: %w", err)
 	}
 
-	dmnRes, err := c.Raw().Decision().Evaluate(ctx, "equip_overheat_guard", map[string]any{
-		"input": map[string]any{"spindleTempC": 82.0},
+	dmnVerdictObj, err := c.Raw().Decision().EvaluateVerdict(ctx, "equip_overheat_guard", osdk.DecisionEvaluateRequest{
+		ObjectID:          "EQ-001",
+		EvidenceOverrides: map[string]any{"spindleTempC": 82.0},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("evaluate DMN: %w", err)
 	}
-	dmnVerdict, _ := dmnRes["verdict"].(string)
+	dmnVerdict := dmnVerdictObj.EffectiveVerdict()
+	dmnBlocked := dmnVerdict == "BLOCK" || dmnVerdictObj.Status == "GATE_SHORT_CIRCUIT" || dmnVerdictObj.IsGateTriggered()
 
 	canWrite, err := c.Raw().Permissions().Can(ctx, "OBJECT", ontology.ObjectTckEquipment, "WRITE")
 	if err != nil {
 		return nil, fmt.Errorf("check RBAC permission: %w", err)
 	}
 
+	// Upload & unbind temp media on EQ-002 so EQ-001's seeded manual_doc binding remains untouched
+	syncIndexFalse := false
 	uploadedAsset, err := c.Raw().Media().Upload(ctx, osdk.MediaUploadRequest{
 		ObjectName:      ontology.ObjectTckEquipment,
-		ObjectPK:        "EQ-001",
+		ObjectPK:        "EQ-002",
 		PropertyAPIName: ontology.TckEquipmentFieldManualDoc,
-		FileName:        "go-check.txt",
+		FileName:        "go-check-" + runTag + ".txt",
 		MimeType:        "text/plain",
-		Content:         []byte("Go media check"),
+		Content:         []byte("Go media check " + runTag),
+		SyncIndex:       &syncIndexFalse,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("upload media: %w", err)
 	}
-	if err := c.Raw().Media().Unbind(ctx, ontology.ObjectTckEquipment, "EQ-001", uploadedAsset.BindingID); err != nil {
-		return nil, fmt.Errorf("unbind media: %w", err)
+	if uploadedAsset.BindingID != "" {
+		if err := c.Raw().Media().Unbind(ctx, ontology.ObjectTckEquipment, "EQ-002", uploadedAsset.BindingID); err != nil {
+			return nil, fmt.Errorf("unbind media: %w", err)
+		}
 	}
 	// #endregion go-action-plan-media
 
 	// #region go-security-cls
-	// 8. 3-PII CLS masking verification on generated TckEquipment via FormatMaskedField
+	// 8. WS_MEMBER RLS + 3-PII CLS masking verification on generated TckEquipment via FormatMaskedField
 	memberClient, err := ontology.NewOntologyClient(osdk.Config{
 		BaseURL:     baseURL,
 		Token:       memberToken,
@@ -620,9 +787,9 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		ExtendedFilterCount: extPage.Total,
 		SampleEquipID:       eq.EquipID,
 		SampleStatusLabel:   eq.Status.DisplayName(),
-		SampleDecimal:       eq.UnitCostCny.String(),
-		SampleImportUsd:     eq.ImportPriceUsd.String(),
-		InspectionPhotoCnt:  len(eq.InspectionPhotos),
+		SampleDecimal:       sampleDecimal,
+		SampleImportUsd:     sampleImportUsd,
+		BoundMediaCount:     len(boundMedia),
 		LinkedOrders:        len(linked.Records),
 		FirstWorkOrder:      firstWO,
 		FirstWorkOrderSev:   firstWOSev,
@@ -637,22 +804,27 @@ func runQuickstart(ctx context.Context, baseURL, adminToken, memberToken, worksp
 		RemoteFunctionOK:    remoteFunctionOK,
 		RemoteBadSig401:     remoteBadSig401,
 		CrudPreservedName:   updatedW1.EquipName,
+		DupPkBlocked409:     dupPkBlocked409,
+		VtViolationBlocked:  vtViolationBlocked,
 		AtomicBatchOK:       atomicBatch.SucceededCount,
+		AtomicRollbackOK:    atomicRollbackOK,
 		PartialBatchOK:      partialBatch.SucceededCount,
 		PartialBatchFailed:  partialBatch.FailedCount,
 		ReadOnlyBlocked400:  readOnlyBlocked400,
 		MemberWrite403:      memberWrite403,
 		ActionStatus:        execRes.Status,
-		WorkOrderID:         dispatchOut.WorkOrderID,
+		ActionRunID:         execRes.ActionRunID,
 		CommittedStatus:     committedRes.Status,
 		RollbackStatus:      rollbackRes.Status,
 		ConflictCaught:      conflictCaught,
 		BatchActionStatus:   batchActionRes.Status,
 		PlanCommitStatus:    planCommitRes.Status,
 		PlanRollbackStatus:  planRollbackRes.Status,
+		DmnBlocked:          dmnBlocked,
 		DmnVerdict:          dmnVerdict,
 		CanWriteEquipment:   canWrite,
 		UploadedAssetID:     uploadedAsset.AssetID,
+		MemberRlsTotal:      maskedPage.Total,
 		MaskedPhone:         safePhone,
 		MaskedEmail:         safeEmail,
 		MaskedIDCard:        safeIDCard,

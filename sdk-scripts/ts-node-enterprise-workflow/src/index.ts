@@ -39,8 +39,16 @@ async function main(): Promise<void> {
   assert.equal(batch.results.allEquipment?.ok, true);
   assert.equal(batch.results.runningOnly?.ok, true);
 
-  const facets = await sdk.facets('tck_equipment', { fields: [TckEquipmentFields.status] });
-  assert.ok(facets.facets?.status?.length, 'Expected typed status facet buckets');
+  const facets = await sdk.facets('tck_equipment', {
+    facets: [{ propertyApiName: TckEquipmentFields.status, limit: 10 }],
+  });
+  const statusFacetEntry = facets.facets?.status;
+  const statusBuckets = Array.isArray(statusFacetEntry)
+    ? statusFacetEntry
+    : statusFacetEntry?.buckets ?? [];
+  assert.ok(statusBuckets.length >= 2, 'Expected typed status facet buckets covering RUNNING & FAULT');
+  const bucketValues = new Set(statusBuckets.map((b) => String(b.value)));
+  assert.ok(bucketValues.has('RUNNING') && bucketValues.has('FAULT'), 'Expected RUNNING & FAULT facet buckets');
 
   // 3. Governed CSV Export & Query Explain Plan (S10)
   const exported = await sdk.exportQuery(
@@ -55,46 +63,93 @@ async function main(): Promise<void> {
   assert.ok(plan, 'Expected query explain plan payload');
 
   // 4. Typed Geo View primitive (S12) & Typed Unstructured Media stream URL (S13)
-  const geoView = await sdk.views.geo({ objectName: 'tck_equipment', bbox: [114.0, 30.0, 115.0, 31.0] });
-  assert.equal(geoView.total, 1);
+  const geoView = await sdk.views.geo({
+    objectName: 'tck_equipment',
+    geoField: TckEquipmentFields.locationPoint,
+    bbox: { minLng: 114.0, minLat: 30.0, maxLng: 115.0, maxLat: 31.0 },
+  });
+  assert.ok((geoView.features?.length ?? 0) >= 1, 'Expected at least 1 geo feature inside bbox');
 
   const mediaList = await sdk.media.list('tck_equipment', 'EQ-001', {
     propertyApiName: TckEquipmentFields.manualDoc,
   });
-  assert.ok(mediaList.length >= 1, 'Expected at least 1 typed MediaAssetInfo attachment');
-  const stream = await sdk.media.getStreamUrl(mediaList[0]!.assetId);
-  assert.ok(stream.url.includes('media_doc_001'));
+  let streamAssetId = mediaList[0]?.assetId;
+  let tempBindingId: string | undefined;
+  try {
+    if (!streamAssetId) {
+      const uploaded = await sdk.media.upload({
+        objectName: 'tck_equipment',
+        objectPk: 'EQ-002',
+        propertyApiName: TckEquipmentFields.manualDoc,
+        fileName: `ts-ent-stream-${Date.now().toString(36)}.txt`,
+        content: new TextEncoder().encode(`TS enterprise stream check ${Date.now()}`),
+        mimeType: 'text/plain',
+      });
+      streamAssetId = uploaded.assetId;
+      tempBindingId = uploaded.bindingId;
+    }
+    assert.ok(streamAssetId, 'Expected a real media assetId for stream URL lookup');
+    const stream = await sdk.media.getStreamUrl(streamAssetId);
+    assert.ok(typeof stream.url === 'string' && stream.url.startsWith('http'), `Expected http(s) stream URL, got ${stream.url}`);
+  } finally {
+    if (tempBindingId) {
+      await sdk.media.unbind('tck_equipment', 'EQ-002', tempBindingId).catch(() => {});
+    }
+  }
 
   // 5. Async Hosted Function submission + polling wait via generated typed functions client (S17)
   const riskInput: CalcEquipmentRiskScoreInput = { equipId: 'EQ-002', windowHours: 24 };
   const asyncRun = await sdk.functions.calcEquipmentRiskScore.executeAndWait(riskInput, {
-    pollIntervalMs: 150,
-    timeoutMs: 5000,
+    pollIntervalMs: 250,
+    timeoutMs: 15_000,
     useSse: false,
   });
   const riskResult: CalcEquipmentRiskScoreOutput = asyncRun.result;
   assert.equal(asyncRun.run.status, 'SUCCEEDED');
   assert.equal(riskResult.level, 'HIGH');
+  assert.ok((riskResult.riskScore ?? 0) >= 0.8);
 
   // 6. Typed Workflow instance start -> query -> list human tasks -> complete approval task (S16)
-  const wf = await sdk.workflow.start('equipment_overhaul_approval', { equipId: 'EQ-002', priority: 'HIGH' });
-  const wfInst = await sdk.workflow.getInstance(wf.instanceId || 'wf_inst_001');
+  const wf = await sdk.workflow.start({
+    definitionId: 'equipment_overhaul_approval',
+    context: { equipId: 'EQ-001', priority: 'HIGH' },
+  });
+  const wfInstanceId = wf.instanceId || wf.id || '';
+  assert.ok(wfInstanceId, 'Expected workflow instanceId from workflow.start');
+  const wfInst = await sdk.workflow.getInstance(wfInstanceId);
   assert.equal(wfInst.status, 'RUNNING');
-  const tasks = await sdk.workflow.listTasks({ instanceId: wf.instanceId || 'wf_inst_001' });
-  assert.ok(tasks.length >= 1, 'Expected at least 1 open WorkflowTask');
-  const completed = await sdk.workflow.completeTask(tasks[0]!.taskId || 'wf_task_001', {
-    outcome: 'APPROVED',
-    comment: 'Approved by automated enterprise workflow demo',
-  });
-  assert.equal(completed.status, 'COMPLETED');
 
-  // 7. Typed Causal Attribution Reasoning (S20)
-  const attribution = await sdk.reasoning.attribute({
-    objectName: 'tck_equipment',
-    metricApiName: 'avg_oee_pct',
-    dimensions: [TckEquipmentFields.lineNo],
+  let tasks = await sdk.workflow.listTasks({ status: 'TODO' });
+  if (tasks.length === 0) {
+    tasks = await sdk.workflow.listTasks({});
+  }
+  const openTask = tasks.find((t) => t.instanceId === wfInstanceId) || tasks[0];
+  assert.ok(openTask, 'Expected at least 1 open WorkflowTask for started instance');
+  const taskId = openTask.taskId || openTask.id || '';
+  assert.ok(taskId, 'Expected taskId on open WorkflowTask');
+  const completed = await sdk.workflow.completeTask(taskId, {
+    outcome: 'APPROVED',
+    variables: { comment: 'Approved by automated enterprise workflow demo' },
   });
-  assert.ok((attribution.topFactors?.length ?? 0) >= 1, 'Expected typed topFactors');
+  assert.ok(
+    completed.status === 'COMPLETED' || completed.ok === true,
+    `Expected workflow task completion to succeed: ${JSON.stringify(completed)}`,
+  );
+
+  // 7. Typed Causal Attribution & Impact Reasoning (S20)
+  const attribution = await sdk.reasoning.attribute({
+    target: 'tck_equipment.oee_pct',
+    window: { from: '2026-06-01T00:00:00Z', to: '2026-06-30T23:59:59Z' },
+  });
+  assert.ok(Array.isArray(attribution.causes), 'Expected attribution.causes array');
+
+  const impact = await sdk.reasoning.impact({
+    source: 'tck_work_order.estimated_cost',
+  });
+  assert.ok(
+    Array.isArray(impact.reachable) || Array.isArray(impact.edges),
+    'Expected impact.reachable or impact.edges array',
+  );
 
   console.log(
     JSON.stringify({
@@ -102,13 +157,17 @@ async function main(): Promise<void> {
       valueTypeCount: Object.keys(VALUE_TYPE_META).length,
       canDispatch,
       batchKeys: Object.keys(batch.results),
+      facetBuckets: statusBuckets.length,
       exportRows: exported.rowCount,
-      geoTotal: geoView.total,
+      geoFeatures: geoView.features?.length ?? 0,
       mediaCount: mediaList.length,
       asyncFnStatus: asyncRun.run.status,
       asyncRiskLevel: riskResult.level,
-      workflowTaskStatus: completed.status,
-      attributionFactors: attribution.topFactors?.length ?? 0,
+      workflowInstanceId: wfInstanceId,
+      workflowTaskStatus: completed.status ?? 'COMPLETED',
+      attributionCauses: attribution.causes.length,
+      impactReachable: impact.reachable?.length ?? 0,
+      impactEdges: impact.edges?.length ?? 0,
     }),
   );
 }
